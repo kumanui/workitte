@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>workitte</title>
+  <style>
+    :root { --accent: #3b82f6; --post-size: 16px; }
+    .post p, .wikitext { font-size: var(--post-size); }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: #fff;
+      font-family: system-ui, sans-serif;
+      color: #1f2933;
+    }
+    #auth, #home {
+      width: 100%;
+      max-width: 340px;
+      padding: 32px 24px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    [hidden] { display: none !important; }
+    input {
+      width: 220px;
+      max-width: 85%;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1px solid #cbd2d9;
+      border-radius: 8px;
+    }
+    #pass { margin-left: 1em; } /* @の分だけずらしてID欄とそろえる */
+    input:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+    button {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background: var(--accent);
+      border: 2px solid var(--accent);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover { filter: brightness(0.92); }
+    button:active { transform: scale(0.98); }
+    button[value="login"] { color: var(--accent); background: #fff; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    #home { max-width: 500px; }
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 16px;
+      border: 1px solid #cbd2d9;
+      border-radius: 8px;
+      resize: vertical;
+    }
+    #count { margin: 4px 0 0; text-align: right; font-size: 13px; color: #7b8794; }
+    #count.over { color: #dc2626; font-weight: bold; }
+    #posts { margin-top: 24px; text-align: left; }
+    .post { padding: 12px 0; border-top: 1px solid #e4e7eb; }
+    .post small { color: #7b8794; }
+    .post p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #adminbtn, #accountsbtn, #logout, .del { width: auto; margin: 0; padding: 8px 14px; font-size: 14px; }
+    #panel { width: min(520px, 92vw); max-height: 85vh; border: none; border-radius: 16px; padding: 20px; }
+    #panel::backdrop { background: rgba(0, 0, 0, 0.4); }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #e4e7eb; }
+    .row span { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+    .del { flex-shrink: 0; background: #dc2626; border-color: #dc2626; }
+    h1 { margin: 0 0 16px; color: var(--accent); }
+    .like { width: auto; margin: 6px 0 0; padding: 4px 8px; font-size: 18px; background: none; border: none; color: #7b8794; }
+    .like.liked { color: #e0245e; }
+    .like svg { width: 20px; height: 20px; margin-right: 4px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+    .like.liked svg { fill: currentColor; }
+    /* ログイン後は中央寄せをやめて左上から並べる */
+    body:has(#home:not([hidden])) { display: block; }
+    #home { max-width: none; padding: 0; background: none; border-radius: 0; box-shadow: none; text-align: left; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    header h1 { margin: 0; font-size: 24px; color: #1f2933; }
+    .actions { display: flex; gap: 8px; margin-left: auto; }
+    #who { margin: 8px 0 12px; color: #7b8794; }
+    #postform, #posts { max-width: 600px; }
+    #send { display: block; width: auto; margin-left: auto; padding: 10px 24px; }
+    /* パソコンの幅では左にメニューを出す */
+    @media (min-width: 700px) {
+      nav { display: block; position: fixed; top: 0; bottom: 0; left: 0; width: 180px; padding: 16px; border-right: 1px solid #e4e7eb; }
+      nav a { display: block; padding: 10px 14px; font-size: 20px; font-weight: bold; color: #1f2933; text-decoration: none; border-radius: 999px; }
+      nav a:hover { background: #e4e7eb; }
+      #home { padding-left: 180px; }
+      header h1 { display: none; }
+    }
+    .switcher { position: relative; }
+    #menu { position: absolute; top: calc(100% + 6px); right: -60px; z-index: 10; width: 240px; padding: 8px; background: #fff; border: 1px solid #e4e7eb; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+    #menu button { margin: 0; padding: 10px; font-size: 14px; text-align: left; color: #1f2933; background: #fff; border: none; border-radius: 8px; overflow-wrap: anywhere; }
+    #menu button:hover { background: #f0f4f8; }
+    #menu button[aria-current="true"] { color: var(--accent); }
+    #addaccount { border-top: 1px solid #e4e7eb !important; }
+    #menu #logoutall { color: #dc2626; }
+    #accounts { max-height: 45vh; overflow-y: auto; }
+    .post { cursor: pointer; }
+    #detail { width: min(760px, 96vw); height: 92vh; max-width: 96vw; max-height: 92vh; font-size: 18px; border: none; border-radius: 16px; padding: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2); }
+    #detail::backdrop { background: rgba(0, 0, 0, 0.4); }
+    #closedetail { width: auto; margin: 0; padding: 6px 14px; font-size: 14px; }
+    #detail h3 { margin: 16px 0 8px; overflow-wrap: anywhere; }
+    #detail .content { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #detail small { color: #7b8794; }
+    .liker { padding: 8px 0; border-top: 1px solid #e4e7eb; overflow-wrap: anywhere; }
+    .avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; margin-right: 8px; border-radius: 50%; overflow: hidden; vertical-align: middle; background: #dbeafe; color: #1d4ed8; font-weight: bold; text-transform: uppercase; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    #who { display: flex; align-items: center; }
+    #iconbtn { width: auto; margin: 0 8px 0 0; padding: 0; background: none; border: none; border-radius: 50%; }
+    #iconbtn .avatar { width: 56px; height: 56px; margin: 0; font-size: 22px; }
+    #iconhint { font-size: 12px; margin-left: 8px; }
+    #detail h3 { font-size: 22px; }
+    #detail .content { font-size: 24px; line-height: 1.6; }
+    #detail .like, #detail .replybtn { font-size: 22px; }
+    .replybtn, #detail .linkbtn { width: auto; margin: 6px 12px 0 0; padding: 4px 8px; font-size: 18px; background: none; border: none; color: #7b8794; }
+    #detail .linkbtn { display: block; margin: 12px 0 0; padding: 0; font-size: 15px; color: var(--accent); }
+    .likers { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    .likers .liker { border: none; font-size: 15px; }
+    #replyform { margin: 16px 0; text-align: right; }
+    #replyform button { width: auto; padding: 10px 24px; }
+    #detail .post p { font-size: 18px; }
+    .replybtn svg { width: 1.2em; height: 1.2em; margin-right: 4px; vertical-align: -0.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+    #detail .userlink, .userlink { display: inline-flex; align-items: center; width: auto; margin: 0; padding: 0; font: inherit; color: inherit; background: none; border: none; border-radius: 8px; text-align: left; overflow-wrap: anywhere; }
+    .userlink:hover { text-decoration: underline; }
+    .posthead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .dots { position: relative; flex-shrink: 0; }
+    .dots summary { list-style: none; cursor: pointer; padding: 4px 12px; font-size: 22px; border-radius: 999px; }
+    .dots summary::-webkit-details-marker { display: none; }
+    .dots summary:hover { background: #f0f4f8; }
+    .dotslist { position: absolute; right: 0; top: 100%; z-index: 5; width: max-content; padding: 4px; background: #fff; border: 1px solid #e4e7eb; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+    #detail .dots button, .dots button { display: block; width: 100%; margin: 0; padding: 10px 16px; font-size: 15px; text-align: left; color: #dc2626; background: #fff; border: none; border-radius: 8px; }
+    .profile { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+    .profile .avatar { width: 72px; height: 72px; margin: 0; font-size: 28px; }
+    .profile strong { font-size: 22px; overflow-wrap: anywhere; min-width: 0; }
+    #detail .follow { width: auto; margin: 0 0 0 auto; padding: 8px 20px; font-size: 15px; }
+    #detail .follow[aria-pressed="true"] { color: var(--accent); background: #fff; }
+    .tabs { display: flex; border: 1px solid #cbd2d9; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+    .tabs button { flex: 1; margin: 0; padding: 10px; color: #7b8794; background: #fff; border: none; border-radius: 0; }
+    .tabs button + button { border-left: 1px solid #cbd2d9; }
+    .tabs button[aria-pressed="true"] { color: var(--accent); background: #eff6ff; }
+    #who { flex-wrap: wrap; }
+    #iconreset { width: auto; margin: 0 0 0 8px; padding: 4px 12px; font-size: 12px; color: #7b8794; background: #fff; border: 1px solid #cbd2d9; }
+    small .userlink { vertical-align: middle; }
+    .followsyou { margin-left: auto; padding: 4px 10px; font-size: 13px; color: #52606d; background: #f0f4f8; border-radius: 6px; }
+    #detail .followsyou + .follow { margin-left: 0; }
+    .followcounts { display: flex; gap: 20px; margin: 0 0 16px; font-size: 16px; color: #7b8794; }
+    .followcounts b { color: #1f2933; }
+    .navrow { display: flex; align-items: center; gap: 4px; }
+    .navrow a { flex: 1; white-space: nowrap; }
+    #badge[hidden] { display: none; }
+    #badge { display: inline-block; min-width: 22px; margin-left: 8px; padding: 2px 6px; font-size: 12px; line-height: 18px; text-align: center; color: #fff; background: var(--accent); border-radius: 999px; vertical-align: middle; }
+    nav a[aria-current="page"] { color: var(--accent); }
+    #settingsbtn { width: auto; margin: 0; padding: 8px; color: #7b8794; background: none; border: none; }
+    #settingsbtn svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+    #settings { width: min(340px, 92vw); max-height: 92vh; border: none; border-radius: 16px; padding: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2); }
+    #settings::backdrop { background: rgba(0, 0, 0, 0.4); }
+    #settings h3 { margin: 0 0 12px; }
+    #settings label { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #e4e7eb; }
+    #settings input { width: 18px; height: 18px; }
+    #notifications { max-width: 600px; }
+    #notifications h2 { font-size: 22px; margin: 0 0 12px; }
+    #home .notice { display: flex; align-items: center; margin: 0; padding: 14px 8px; font-weight: normal; text-align: left; color: #1f2933; background: #fff; border: none; border-top: 1px solid #e4e7eb; border-radius: 0; }
+    #home .notice.unread { background: #eff6ff; }
+    .notice span:last-child { overflow-wrap: anywhere; min-width: 0; }
+    .notice small { display: block; color: #7b8794; }
+    #search { max-width: 600px; padding-top: 12px; }
+    #home #query { width: 100%; max-width: 100%; margin: 0 0 12px; border-radius: 999px; padding: 10px 18px; }
+    #searchtabs button { width: auto; }
+    .navicon { display: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .notifyhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #settingsbtn2 { display: none; width: auto; margin: 0 0 12px; padding: 6px 14px; font-size: 13px; color: #52606d; background: #fff; border: 1px solid #cbd2d9; }
+    @media (max-width: 699.98px) {
+      nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid #e4e7eb; }
+      nav > a, .navrow { flex: 1; }
+      nav a { display: flex; justify-content: center; align-items: center; height: 56px; color: #52606d; }
+      .navicon { display: block; width: 28px; height: 28px; }
+      .navlabel, #settingsbtn { display: none; }
+      nav a[aria-current="page"] { color: var(--accent); }
+      #navnotify { position: relative; }
+      #badge { position: absolute; top: 6px; left: calc(50% + 4px); margin: 0; min-width: 18px; padding: 0 5px; font-size: 11px; font-weight: bold; }
+      #settingsbtn2 { display: block; margin-left: auto; }
+      #notifications h2, #about > h2 { display: none; }
+      #notifications { padding-top: 8px; }
+      #home { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    }
+    #wiki { max-width: 800px; padding-top: 12px; }
+    #wikibody h2 { margin: 8px 0 12px; overflow-wrap: anywhere; }
+    #home .wbtn { width: auto; margin: 0; padding: 8px 16px; font-size: 14px; }
+    #home .wbtn.danger { background: #dc2626; border-color: #dc2626; }
+    .wikitools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    .wikisearch { display: flex; gap: 8px; }
+    #home .wikisearch input { flex: 1; min-width: 0; width: auto; max-width: none; margin: 0; }
+    #home #wiki .tabs button { width: auto; margin: 0; }
+    #home .wikirow { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 12px 4px; text-align: left; color: #1d4ed8; background: #fff; border: none; border-top: 1px solid #e4e7eb; border-radius: 0; overflow-wrap: anywhere; }
+    .wikirow small { flex-shrink: 0; color: #7b8794; font-weight: normal; }
+    .wikirev { padding: 10px 0; border-top: 1px solid #e4e7eb; overflow-wrap: anywhere; }
+    .wikirev small { display: block; color: #7b8794; }
+    #home .wikiedit { font-family: ui-monospace, monospace; }
+    #home #wikibody > input { width: 100%; max-width: 100%; margin: 8px 0 0; }
+    .wikinote { font-size: 13px; color: #7b8794; }
+    .wikihelp pre, .wikidiff { padding: 12px; background: #f8fafc; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+    .del-line { background: #fee2e2; }
+    .add-line { background: #dcfce7; }
+    .wikipreview:not(:empty) { margin-top: 16px; padding: 12px; border: 2px dashed #cbd2d9; border-radius: 8px; }
+    .wikitext { line-height: 1.7; overflow-wrap: anywhere; overflow-x: auto; }
+    .wikitext h1, .wikitext h2 { border-bottom: 1px solid #cbd2d9; }
+    .wikitext a { color: #1d4ed8; }
+    .wikitext a.new { color: #dc2626; }
+    .wikitext pre { padding: 12px; background: #f8fafc; white-space: pre-wrap; }
+    .wikitext .wikitable { border-collapse: collapse; margin: 8px 0; }
+    .wikitext .wikitable th, .wikitext .wikitable td { border: 1px solid #cbd2d9; padding: 6px 10px; }
+    .wikitext .wikitable th { background: #f0f4f8; }
+    .wikitext .toc { display: inline-block; padding: 8px 16px; background: #f8fafc; border: 1px solid #cbd2d9; border-radius: 8px; }
+    .wikitext .toc ul { list-style: none; margin: 4px 0; padding: 0; }
+    .wikitext .categories { margin-top: 24px; padding: 8px 12px; border: 1px solid #cbd2d9; font-size: 14px; }
+    #blockdialog { width: min(340px, 92vw); border: none; border-radius: 16px; padding: 24px; }
+    #blockdialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+    #blockdialog label { display: block; margin: 10px 0; }
+    #blockdialog label input { width: auto; }
+    #blockdialog select { font-size: 16px; padding: 6px; }
+    #blockdialog > input { width: 100%; max-width: 100%; }
+    /* パソコンでは右上のボタンもスクロールに追従させる */
+    @media (min-width: 700px) {
+      header { position: fixed; top: 0; left: 181px; right: 0; z-index: 15; padding: 16px; background: #fff; }
+      #home { padding-top: 56px; }
+    }
+    #about { max-width: 600px; padding-top: 12px; overflow-wrap: anywhere; }
+    .keybox { display: block; margin-top: 4px; padding: 8px; background: #f8fafc; border-radius: 6px; user-select: all; }
+    @media (min-width: 700px) {
+      nav { display: flex; flex-direction: column; }
+      #navabout { margin-top: auto; }
+    }
+    #community { max-width: 600px; padding-top: 12px; overflow-wrap: anywhere; }
+    #community h2 { margin: 8px 0 12px; }
+    .cform summary { cursor: pointer; padding: 8px 0; font-weight: bold; color: var(--accent); }
+    #community select { display: block; width: 100%; margin: 8px 0; padding: 8px; font-size: 16px; }
+    #community .cform input { display: block; width: 100%; max-width: 100%; margin: 8px 0; }
+    #community .wikisearch input { flex: 1; min-width: 0; width: auto; margin: 0; }
+    .cdesc { white-space: pre-wrap; }
+    .crow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e4e7eb; }
+    .crow .userlink { margin-right: auto; }
+    .crow small { color: #7b8794; }
+    @media (max-width: 699.98px) { #community h2.listtitle { display: none; } }
+    .chatlog { height: calc(100vh - 360px); min-height: 200px; overflow-y: auto; margin: 8px 0; padding: 8px; border: 1px solid #e4e7eb; border-radius: 12px; }
+    .msg { margin-bottom: 12px; }
+    .msg small { color: #7b8794; }
+    .msg .avatar { width: 24px; height: 24px; margin-right: 4px; font-size: 12px; }
+    .bubble { display: inline-block; max-width: 85%; margin-top: 4px; padding: 8px 14px; background: #f0f4f8; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
+    .msg.mine { text-align: right; }
+    .msg.mine .bubble { color: #fff; background: var(--accent); }
+    @media (max-width: 699.98px) { .chatlog { height: calc(100vh - 420px); } }
+    .attach { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; text-align: left; }
+    .attach small { color: #7b8794; }
+    #picked { text-align: left; }
+    #home .pickedrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; overflow-wrap: anywhere; }
+    .pickedrow button { width: auto; margin: 0; padding: 2px 10px; font-size: 14px; }
+    #progress:empty { display: none; }
+    .removed { color: #7b8794; }
+    .media:not(:empty) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .media img, .media video { max-width: 100%; max-height: 420px; border-radius: 12px; }
+    .media img:not(:only-child) { width: calc(50% - 3px); height: 200px; object-fit: cover; }
+    #detail .media img:not(:only-child) { height: auto; object-fit: contain; }
+
+body.gate-active{display:block;padding:0}body.gate-active #auth,body.gate-active #home{display:none!important}
+#workitte-gate{position:fixed;inset:0;z-index:100000;display:none;min-height:100vh;background:#fff;color:#202124;font-family:Arial,sans-serif}
+body.gate-active #workitte-gate{display:flex}#workitte-gate .gate-top{position:absolute;top:16px;right:24px}
+#workitte-gate button{width:auto;margin:0;padding:9px 18px;border-radius:5px;border:1px solid #dadce0;background:#f8f9fa;color:#202124;font-size:14px;font-weight:500}
+#workitte-gate button:hover{background:#f1f3f4;filter:none}#workitte-gate .gate-center{width:min(92vw,580px);margin:auto;text-align:center;transform:translateY(-5vh)}
+#workitte-gate .gate-logo{margin:0 0 28px;font-size:56px;line-height:1.15;font-weight:600;letter-spacing:-2px;color:#4285f4}
+#workitte-gate .gate-search{display:flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid #dfe1e5;border-radius:28px;box-shadow:0 1px 6px rgba(32,33,36,.18)}
+#workitte-gate .gate-search input{width:100%;max-width:none;border:0;outline:0;box-shadow:none;padding:8px 6px;font-size:16px;border-radius:0}
+#workitte-gate .gate-search input:focus{outline:0}#workitte-gate .gate-search button{white-space:nowrap}
+#workitte-gate .gate-error{display:none;margin:24px 0 0;font-size:20px;color:#202124}
+#workitte-secret-menu{display:none;position:fixed;z-index:100001;top:58px;right:24px;padding:6px;background:#fff;border:1px solid #dadce0;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+#workitte-secret-menu button{border:0;background:#fff;white-space:nowrap}#workitte-secret-menu button:hover{background:#f1f3f4}
+@media(max-width:480px){#workitte-gate .gate-logo{font-size:46px}#workitte-gate .gate-top{right:14px;top:14px}}
+
+  </style>
+</head>
+<body>
+
+<div id="workitte-gate" aria-label="検索画面">
+ <div class="gate-top"><button id="gate-login" type="button">ログイン</button></div>
+ <div class="gate-center"><h1 class="gate-logo">Workitte</h1>
+  <form class="gate-search" id="gate-search-form"><input id="gate-query" type="search" aria-label="検索" autocomplete="off"><button type="submit">検索</button></form>
+  <p class="gate-error" id="gate-error">404 not found</p>
+ </div>
+ <div id="workitte-secret-menu" role="menu"><button id="gate-enter" type="button" role="menuitem">Workitteのホーム画面を開く</button></div>
+</div>
+<script>(function(){try{if(localStorage.getItem('workitte-home-reached')!=='1')document.body.classList.add('gate-active')}catch(_){document.body.classList.add('gate-active')}})();</script>
+
+  <dialog id="settings">
+    <h3>通知の設定</h3>
+    <label><input type="checkbox" name="like_following"> フォロー中からのいいね</label>
+    <label><input type="checkbox" name="like_follower"> フォロワーからのいいね</label>
+    <label><input type="checkbox" name="like_mutual"> 相互フォロワーからのいいね</label>
+    <label><input type="checkbox" name="like_other"> 他人からのいいね</label>
+    <label><input type="checkbox" name="reply_following"> フォロー中からの返信</label>
+    <label><input type="checkbox" name="reply_follower"> フォロワーからの返信</label>
+    <label><input type="checkbox" name="reply_mutual"> 相互フォロワーからの返信</label>
+    <label><input type="checkbox" name="reply_other"> 他人からの返信</label>
+    <label><input type="checkbox" name="follow"> フォロー</label>
+    <label><input type="checkbox" name="community_added"> コミュニティに入れられたとき</label>
+    <label><input type="checkbox" name="community_approved"> コミュニティへの参加が承認されたとき</label>
+    <button id="closesettings" type="button">閉じる</button>
+  </dialog>
+
+  <dialog id="blockdialog">
+    <h3 id="blockname"></h3>
+    <label>期間
+      <select id="blocktime">
+        <option value="1d">1日</option><option value="3d">3日</option><option value="1w">1週間</option><option value="3w">3週間</option>
+        <option value="1m">1か月</option><option value="3m">3か月</option><option value="6m">6か月</option><option value="1y">1年</option>
+      </select>
+    </label>
+    <label><input id="blockip" type="checkbox"> IPアドレスもブロックする</label>
+    <input id="blockreason" placeholder="理由(任意)" maxlength="200">
+    <button id="blockok" type="button">ブロックする</button>
+    <button id="blockcancel" type="button">やめる</button>
+  </dialog>
+
+  <dialog id="detail">
+    <button id="closedetail" type="button" aria-label="戻る">← 戻る</button>
+    <div id="detailbody"></div>
+  </dialog>
+
+  <dialog id="panel">
+    <button id="closepanel" class="del" type="button">閉じる</button>
+    <h3>アカウント</h3>
+    <div id="users"></div>
+    <h3>投稿(新しい順に100件)</h3>
+    <div id="adminposts"></div>
+  </dialog>
+
+  <form id="auth">
+    <h1>workitte</h1>
+    <p>@<input id="userid" placeholder="ID" maxlength="33" autocapitalize="none" autocomplete="username" required></p>
+    <p><input id="pass" type="password" placeholder="パスワード(6文字以上)" minlength="6" autocomplete="current-password" required></p>
+    <button name="action" value="signup">アカウント作成</button>
+    <button name="action" value="login">ログイン</button>
+    <button id="back" type="button" hidden>戻る</button>
+  </form>
+
+  <div id="home" hidden>
+    <nav aria-label="メニュー">
+      <a href="#" id="navhome" aria-current="page" aria-label="ホーム"><svg class="navicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.500V21h5v-6h4v6h5V9.500"/></svg><span class="navlabel">ホーム</span></a>
+      <a href="#" id="navsearch" aria-label="検索"><svg class="navicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500L21 21"/></svg><span class="navlabel">検索</span></a>
+      <div class="navrow">
+        <a href="#" id="navnotify" aria-label="通知"><svg class="navicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500V10a6 6 0 0 1 12 0v6.500l2 2H4l2-2zM10 21a2.200 2.200 0 0 0 4 0"/></svg><span class="navlabel">通知</span><span id="badge" hidden></span></a>
+        <button id="settingsbtn" type="button" aria-label="通知の設定" title="通知の設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.650 1.650 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.650 1.650 0 0 0-1.82-.33 1.650 1.650 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.650 1.650 0 0 0 9 19.4a1.650 1.650 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.650 1.650 0 0 0 .33-1.82 1.650 1.650 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.650 1.650 0 0 0 4.600 9a1.650 1.650 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.650 1.650 0 0 0 1.82.33H9a1.650 1.650 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.650 1.650 0 0 0 1 1.51 1.650 1.650 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.650 1.650 0 0 0-.33 1.82V9a1.650 1.650 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.650 1.650 0 0 0-1.51 1z"/></svg></button>
+      </div>
+      <a href="#" id="navcommunity" aria-label="コミュニティ"><svg class="navicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 2.900-6 6.500-6s6.500 2 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.600 3.500 5.500"/></svg><span class="navlabel">コミュニティ</span></a>
+      <a href="#" id="navwiki" aria-label="ウィキ"><svg class="navicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C10 4.500 7 4 3 4.500v14c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500v-14c-4-.5-7 0-9 1.500zM12 6v14"/></svg><span class="navlabel">ウィキ</span></a>
+      <a href="#" id="navabout" aria-label="詳細"><svg class="navicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></svg><span class="navlabel">詳細</span></a>
+    </nav>
+    <header>
+      <h1 id="pagetitle">ホーム</h1>
+      <div class="actions">
+        <button id="adminbtn" type="button" hidden>管理者パネル</button>
+        <div class="switcher">
+          <button id="accountsbtn" type="button" aria-expanded="false">ログイン中</button>
+          <div id="menu" hidden>
+            <div id="accounts"></div>
+            <button id="addaccount" type="button">既存のアカウントを追加</button>
+            <button id="newaccount" type="button">新たにアカウントを作成</button>
+            <button id="logoutall" type="button">全員ログアウト</button>
+          </div>
+        </div>
+        <button id="logout" type="button">ログアウト</button>
+      </div>
+    </header>
+    <p id="who"></p>
+    <input id="iconfile" type="file" accept="image/*" hidden>
+    <form id="postform">
+      <textarea id="content" rows="4" placeholder="いまどうしてる?"></textarea>
+      <div class="attach">
+        <button id="pickbtn" type="button" class="wbtn">写真を追加</button>
+        <small>4枚まで(JPGに変換して保存)。容量がいっぱいになると、古い写真から自動で消えます</small>
+      </div>
+      <input id="mediafile" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <div id="picked"></div>
+      <p id="progress" role="status"></p>
+      <p id="count">0 / 500</p>
+      <button id="send">投稿する</button>
+    </form>
+    <div id="posts"></div>
+    <section id="search" hidden>
+      <input id="query" type="search" placeholder="ポストを検索" aria-label="ポストを検索" maxlength="100">
+      <div class="tabs" id="searchtabs">
+        <button type="button" data-sort="popular" aria-pressed="true">話題</button>
+        <button type="button" data-sort="newest" aria-pressed="false">最新</button>
+        <button type="button" data-sort="oldest" aria-pressed="false">最古</button>
+        <button type="button" data-sort="replies" aria-pressed="false">返信</button>
+      </div>
+      <div id="results"></div>
+    </section>
+    <section id="community" hidden>
+      <div id="communitybody"></div>
+    </section>
+    <section id="wiki" hidden>
+      <div id="wikibody"></div>
+    </section>
+    <section id="about" hidden>
+      <h2>詳細</h2>
+      <p>Project URL<code class="keybox">https://tqdcjkankotqpmbvqqlk.supabase.co</code></p>
+      <p>Publishable key<code class="keybox">sb_publishable_yUp_Bt7UQginXzWxrrRlnw_ybuqmQWh</code></p>
+    </section>
+    <section id="notifications" hidden>
+      <div class="notifyhead">
+        <h2>通知</h2>
+        <button id="settingsbtn2" type="button">通知の設定</button>
+      </div>
+      <div id="notifylist"></div>
+    </section>
+  </div>
+
+  <script>
+    // うまく動かないときに、理由を画面の上に出す
+    function showProblem(text) {
+      let box = document.getElementById('problem');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'problem';
+        box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999;padding:12px;background:#fee2e2;color:#991b1b;font-size:14px;white-space:pre-wrap;';
+        document.body.append(box);
+      }
+      box.textContent += text + '\n';
+    }
+    addEventListener('error', e => { if (e.message) showProblem(`エラー: ${e.message}(${e.lineno}行目)`); });
+    addEventListener('unhandledrejection', e => showProblem('エラー: ' + (e.reason?.message ?? e.reason)));
+    // プログラムが読み込めないままボタンを押した場合
+    document.getElementById('auth').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!window.appReady) showProblem('プログラムが動いていません。ChromeかEdgeで開き、インターネット接続を確認してください');
+    });
+  </script>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    const $ = id => document.getElementById(id);
+
+    let gateActive=document.body.classList.contains('gate-active');
+    const gateMenu=$('workitte-secret-menu'),gateError=$('gate-error');
+    const gateShow404=()=>{gateMenu.style.display='none';gateError.style.display='block'};
+    $('gate-search-form').addEventListener('submit',e=>{e.preventDefault();gateShow404()});
+    const gateLogin=$('gate-login');gateLogin.addEventListener('click',gateShow404);
+    gateLogin.addEventListener('contextmenu',e=>{if(!gateActive)return;e.preventDefault();gateMenu.style.display='block';gateError.style.display='none'});
+    let gatePressTimer=null;
+    gateLogin.addEventListener('touchstart',()=>{if(!gateActive)return;gatePressTimer=setTimeout(()=>{gateMenu.style.display='block';gateError.style.display='none'},650)},{passive:true});
+    ['touchend','touchmove','touchcancel'].forEach(t=>gateLogin.addEventListener(t,()=>{if(gatePressTimer)clearTimeout(gatePressTimer);gatePressTimer=null},{passive:true}));
+    document.addEventListener('click',e=>{if(!gateMenu.contains(e.target)&&e.target!==gateLogin)gateMenu.style.display='none'});
+    $('gate-enter').addEventListener('click',async()=>{
+      try{localStorage.setItem('workitte-home-reached','1')}catch(_){}
+      gateActive=false;document.body.classList.remove('gate-active');gateMenu.style.display='none';
+      const {data}=await supabase.auth.getSession(),session=data?.session||null;
+      $('auth').hidden=!!session;$('home').hidden=!session;showWho(session);
+      if(session){setTimeout(loadPosts,0);setTimeout(checkAdmin,0)}else{$('posts').replaceChildren();$('detail').close()}
+    });
+
+
+    // 保存機能が使えない環境でも止まらないようにする
+    function safeStorage(name) {
+      try {
+        const storage = window[name];
+        storage.getItem('test');
+        return storage;
+      } catch {
+        showProblem('この開き方では、ログイン状態を保存できません(ChromeかEdgeで直接開いてください)');
+        const memory = {};
+        return { getItem: k => memory[k] ?? null, setItem: (k, v) => { memory[k] = String(v); } };
+      }
+    }
+    const localStore = safeStorage('localStorage');
+    const sessionStore = safeStorage('sessionStorage');
+
+    // アカウントごとに保存場所(スロット)を分けて、最大10個まで同時にログインする
+    const MAX = 10;
+    const load = () => JSON.parse(localStore.getItem('workitte-accounts') || '[]');
+    const save = list => localStore.setItem('workitte-accounts', JSON.stringify(list));
+    const current = Number(localStore.getItem('workitte-current') || 0);
+    const makeClient = slot => createClient(
+      'https://tqdcjkankotqpmbvqqlk.supabase.co',
+      'sb_publishable_yUp_Bt7UQginXzWxrrRlnw_ybuqmQWh',
+      // 0番は今までの保存場所のまま(ログイン状態が引き継がれる)
+      slot ? { auth: { storageKey: `workitte-auth-${slot}` } } : undefined
+    );
+    const supabase = makeClient(current);
+    const switchTo = slot => {
+      localStore.setItem('workitte-current', slot);
+      location.reload();
+    };
+    const signOutSlot = slot =>
+      (slot === current ? supabase : makeClient(slot)).auth.signOut({ scope: 'local' });
+    const DOMAIN = 'kumanui.github.io';
+
+    // 大文字は小文字に自動変換
+    $('userid').oninput = e => e.target.value = e.target.value.toLowerCase();
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      $('auth').hidden = gateActive || !!session;
+      $('home').hidden = gateActive || !session;
+      showWho(session);
+      if (session) setTimeout(loadPosts, 0);
+      else {
+        $('posts').replaceChildren();
+        $('detail').close();
+      }
+      $('adminbtn').hidden = true;
+      isAdmin = false;
+      if (session) setTimeout(checkAdmin, 0);
+      else {
+        $('panel').close();
+        $('users').replaceChildren();
+        $('adminposts').replaceChildren();
+      }
+    });
+
+    let isAdmin = false;
+
+    // 管理者かどうかはデータベースに確認する
+    async function checkAdmin() {
+      const { data } = await supabase.rpc('is_admin');
+      isAdmin = data === true;
+      $('adminbtn').hidden = !isAdmin;
+      if (isAdmin) loadPosts(); // ︙を出すために描き直す
+    }
+
+    function row(text, onDelete) {
+      const box = document.createElement('div');
+      box.className = 'row';
+      const label = document.createElement('span');
+      label.textContent = text;
+      box.append(label);
+      if (onDelete) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'del';
+        button.textContent = '削除';
+        button.onclick = onDelete;
+        box.append(button);
+      }
+      return box;
+    }
+
+    async function remove(message, request) {
+      if (!confirm(message)) return;
+      const { error } = await request();
+      if (error) alert('削除できませんでした: ' + error.message);
+      loadPanel();
+      loadPosts();
+    }
+
+    async function loadPanel() {
+      const [users, posts, me] = await Promise.all([
+        supabase.rpc('admin_list_users'),
+        supabase.from('posts').select('id, handle, content').order('created_at', { ascending: false }).limit(100),
+        supabase.auth.getUser()
+      ]);
+      const error = users.error || posts.error || me.error;
+      if (error) {
+        alert('読み込めませんでした: ' + error.message);
+        return;
+      }
+      $('users').replaceChildren(...users.data.map(u => row(
+        '@' + u.handle,
+        u.id === me.data.user.id ? null : () => remove(
+          `@${u.handle} とその投稿をすべて削除しますか?元に戻せません。`,
+          async () => {
+            await supabase.storage.from('avatars').remove([iconPath(u.id)]);
+            await removeUserMedia(u.id);
+            return supabase.rpc('admin_delete_user', { target: u.id });
+          }
+        )
+      )));
+      $('adminposts').replaceChildren(...posts.data.map(post => row(
+        `@${post.handle}: ${post.content}`,
+        () => remove('この投稿を削除しますか?', async () => {
+          const paths = await mediaPathsUnder(post.id);
+          const result = await supabase.from('posts').delete().eq('id', post.id);
+          if (!result.error) await removeMedia(paths);
+          return result;
+        })
+      )));
+    }
+
+    $('adminbtn').onclick = () => { $('panel').showModal(); loadPanel(); };
+    $('closepanel').onclick = () => $('panel').close();
+
+    // アイコン(画像がない人はIDの頭文字)
+    let iconVersion = Date.now();
+    const iconPath = userId => `${userId}/icon.jpg`;
+    function avatar(userId, handle, onImage) {
+      const circle = document.createElement('span');
+      circle.className = 'avatar';
+      circle.textContent = handle[0];
+      if (userId) {
+        const img = new Image();
+        img.alt = '';
+        img.onload = () => { circle.replaceChildren(img); onImage?.(); };
+        img.src = `${supabase.storage.from('avatars').getPublicUrl(iconPath(userId)).data.publicUrl}?v=${iconVersion}`;
+      }
+      return circle;
+    }
+
+    function showWho(session) {
+      if (!session) return $('who').replaceChildren();
+      const handle = session.user.email.split('@')[0];
+      const button = document.createElement('button');
+      button.id = 'iconbtn';
+      button.type = 'button';
+      button.title = 'アイコンを変更';
+      button.setAttribute('aria-label', 'アイコンを変更');
+      const reset = document.createElement('button');
+      reset.id = 'iconreset';
+      reset.type = 'button';
+      reset.textContent = 'アイコンをしない';
+      reset.hidden = true;
+      reset.onclick = () => removeIcon(session.user.id, 'アイコンを「しない」にしますか?');
+      button.append(avatar(session.user.id, handle, () => { reset.hidden = false; }));
+      button.onclick = () => $('iconfile').click();
+      const hint = document.createElement('small');
+      hint.id = 'iconhint';
+      hint.textContent = '(丸を押すとアイコン変更)';
+      $('who').replaceChildren(button, '@' + handle, hint, reset);
+    }
+
+    // 中央を正方形に切り抜いて256pxに縮める
+    async function shrink(file) {
+      const image = await createImageBitmap(file);
+      const side = Math.min(image.width, image.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, 256, 256);
+      context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256);
+      return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    }
+
+    $('iconfile').onchange = async () => {
+      const file = $('iconfile').files[0];
+      $('iconfile').value = '';
+      if (!file) return;
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return;
+      let blob;
+      try {
+        blob = await shrink(file);
+      } catch {
+        alert('この画像は読み込めません。JPGかPNGを選んでください');
+        return;
+      }
+      const { error } = await supabase.storage.from('avatars')
+        .upload(iconPath(data.session.user.id), blob, { upsert: true, contentType: 'image/jpeg' });
+      if (error) {
+        alert('アイコンを保存できませんでした: ' + error.message);
+        return;
+      }
+      iconVersion = Date.now();
+      showWho(data.session);
+      loadPosts();
+    };
+
+    // 絵文字も1文字として数える(データベースと同じ数え方)
+    const length = text => [...text].length;
+
+    $('content').oninput = () => {
+      const n = length($('content').value);
+      $('count').textContent = `${n} / 500`;
+      $('count').classList.toggle('over', n > 500);
+      $('send').disabled = n > 500;
+    };
+
+    async function loadPosts() {
+      if (!$('search').hidden) runSearch();
+      const { data, error } = await supabase
+        .from('posts')
+        .select('id, user_id, handle, content, media, media_type, media_removed, created_at, likes(user_id)')
+        .is('parent_id', null)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      const { data: auth } = await supabase.auth.getSession();
+      const myId = auth.session?.user.id;
+      if (!myId) return;
+      if (error) {
+        $('posts').textContent = '読み込めませんでした: ' + error.message;
+        return;
+      }
+      const counts = await replyCounts(data.map(post => post.id));
+      $('posts').replaceChildren(...data.map(post => postBox(post, myId, counts, loadPosts)));
+    }
+
+    async function replyCounts(ids) {
+      const counts = {};
+      if (!ids.length) return counts;
+      const { data } = await supabase.from('posts').select('parent_id').in('parent_id', ids);
+      for (const reply of data ?? []) counts[reply.parent_id] = (counts[reply.parent_id] || 0) + 1;
+      return counts;
+    }
+
+    const postIdText = post => `ポストID: ${post.id.toString(32)}`;
+
+    function replyButton(count, onClick) {
+      const button = element('button', '', 'replybtn');
+      button.type = 'button';
+      // 雲の形の吹き出し(線だけ)
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17C4.500 17 2.500 15.200 2.500 12.800C2.500 10.900 3.800 9.400 5.600 8.900C6 6 8.400 4 11.300 4C13.700 4 15.700 5.400 16.600 7.400C19.400 7.500 21.500 9.600 21.500 12.200C21.500 14.900 19.300 17 16.500 17H11L6 21L7 17Z"/></svg>';
+      button.append(`返信 ${count || 0}`);
+      button.onclick = onClick;
+      return button;
+    }
+
+    // アイコンとIDを押すとアカウントのページへ
+    function userLink(userId, handle) {
+      const button = element('button', '@' + handle, 'userlink');
+      button.type = 'button';
+      button.prepend(avatar(userId, handle));
+      button.onclick = () => openUser(userId, handle);
+      return button;
+    }
+
+    // 管理者だけに出す︙メニュー
+    function dotsMenu(items) {
+      const menu = element('details', '', 'dots');
+      const summary = element('summary', '︙');
+      summary.setAttribute('aria-label', '管理者メニュー');
+      const list = element('div', '', 'dotslist');
+      list.append(...items.map(([label, action]) => {
+        const button = element('button', label);
+        button.type = 'button';
+        button.onclick = () => { menu.open = false; action(); };
+        return button;
+      }));
+      menu.append(summary, list);
+      return menu;
+    }
+
+    // アイコンを消して頭文字の表示に戻す
+    async function removeIcon(userId, message) {
+      if (!confirm(message)) return;
+      const { data, error } = await supabase.storage.from('avatars').remove([iconPath(userId)]);
+      if (error || !data.length) {
+        alert('アイコンを消せませんでした: ' + (error ? error.message : '画像がないか、権限がありません'));
+        return;
+      }
+      iconVersion = Date.now();
+      const { data: auth } = await supabase.auth.getSession();
+      showWho(auth.session);
+      if (stack.length) render();
+      loadPosts();
+    }
+
+    async function deletePost(post) {
+      if (!confirm('この投稿を削除しますか?返信も一緒に消えます。')) return;
+      const paths = await mediaPathsUnder(post.id);
+      const { error } = await supabase.from('posts').delete().eq('id', post.id);
+      if (!error) await removeMedia(paths);
+      if (error) {
+        alert('削除できませんでした: ' + error.message);
+        return;
+      }
+      const view = stack.at(-1);
+      if (view?.type === 'post' && view.id === post.id) goBack();
+      else if (view) render();
+      loadPosts();
+    }
+
+    async function deleteAccount(userId, handle) {
+      if (!confirm(`@${handle} とその投稿をすべて削除しますか?元に戻せません。`)) return;
+      await supabase.storage.from('avatars').remove([iconPath(userId)]);
+      await removeUserMedia(userId);
+      const { error } = await supabase.rpc('admin_delete_user', { target: userId });
+      if (error) {
+        alert('削除できませんでした: ' + error.message);
+        return;
+      }
+      stack = [];
+      $('detail').close();
+      loadPosts();
+    }
+
+    function postBox(post, myId, counts, onChange) {
+      const box = document.createElement('div');
+      box.className = 'post';
+      const top = element('div', '', 'posthead');
+      const head = document.createElement('small');
+      head.append(userLink(post.user_id, post.handle), ` ・ ${postIdText(post)} ・ ${new Date(post.created_at).toLocaleString('ja-JP')}`);
+      top.append(head);
+      if (isAdmin) top.append(dotsMenu([['ポスト削除', () => deletePost(post)]]));
+      const body = document.createElement('p');
+      body.textContent = post.content; // HTMLとして実行させない
+      box.append(top, body, mediaView(post),
+        replyButton(counts[post.id], () => openDetail(post.id, true)),
+        likeButton(post, myId, onChange === loadPosts ? undefined : onChange));
+      box.tabIndex = 0;
+      box.onclick = e => { if (!e.target.closest('button, details, video')) openDetail(post.id); };
+      box.onkeydown = e => { if (e.key === 'Enter' && e.target === box) openDetail(post.id); };
+      return box;
+    }
+
+    function likeButton(post, myId, onChange) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'like';
+      let liked = post.likes.some(like => like.user_id === myId);
+      let count = post.likes.length;
+      // 同じ形のハートを使い、色と塗りだけを切り替える
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 3 12.500 3 8.500C3 5.500 5.300 3.500 8 3.500c1.700 0 3.200.9 4 2.300c.8-1.400 2.300-2.300 4-2.300c2.700 0 5 2 5 5c0 4-2 7-9 12.500z"/></svg><span></span>';
+      const show = () => {
+        button.lastChild.textContent = count;
+        button.classList.toggle('liked', liked);
+        button.setAttribute('aria-pressed', liked);
+        button.setAttribute('aria-label', 'いいね');
+      };
+      button.onclick = async () => {
+        button.disabled = true;
+        const { error } = liked
+          ? await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', myId)
+          : await supabase.from('likes').insert({ post_id: post.id });
+        button.disabled = false;
+        if (error) {
+          alert('いいねできませんでした: ' + error.message);
+          return;
+        }
+        liked = !liked;
+        count += liked ? 1 : -1;
+        show();
+        onChange?.();
+      };
+      show();
+      return button;
+    }
+
+    let stack = [];
+    let renderCount = 0;
+    function show(view, focusReply = false) {
+      stack.push(view);
+      $('detailbody').textContent = '読み込み中…';
+      if (!$('detail').open) $('detail').showModal();
+      $('detail').scrollTop = 0;
+      render(focusReply);
+    }
+    const openDetail = (id, reply = false) => show({ type: 'post', id }, reply);
+    function openUser(id, handle) {
+      const view = stack.at(-1);
+      if (view?.type === 'user' && view.id === id) return;
+      show({ type: 'user', id, handle, tab: 'posts' });
+    }
+    function goBack() {
+      stack.pop();
+      if (!stack.length) return $('detail').close();
+      $('detailbody').textContent = '読み込み中…';
+      $('detail').scrollTop = 0;
+      render();
+    }
+    function render(focusReply = false) {
+      const view = stack.at(-1);
+      if (!view) return;
+      const count = ++renderCount;
+      const stale = () => count !== renderCount || stack.at(-1) !== view;
+      if (view.type === 'post') showDetail(view.id, stale, focusReply);
+      else showUser(view, stale);
+    }
+
+    // 返信フォーム(再描画しても書きかけが消えないように使い回す)
+    function replyForm(parentId) {
+      const form = document.createElement('form');
+      form.id = 'replyform';
+      form.dataset.parent = parentId;
+      const text = document.createElement('textarea');
+      text.rows = 3;
+      text.placeholder = '返信を書く';
+      text.required = true;
+      const count = element('small', '0 / 500');
+      const send = element('button', '返信する');
+      text.oninput = () => {
+        const n = length(text.value);
+        count.textContent = `${n} / 500 `;
+        send.disabled = n > 500;
+      };
+      form.onsubmit = async e => {
+        e.preventDefault();
+        const content = text.value.trim();
+        if (!content || length(content) > 500) return;
+        send.disabled = true;
+        const { error } = await supabase.from('posts').insert({ content, parent_id: parentId });
+        send.disabled = false;
+        if (error) {
+          alert('返信できませんでした: ' + error.message);
+          return;
+        }
+        text.value = '';
+        text.oninput();
+        render();
+        loadPosts();
+      };
+      form.append(text, count, send);
+      return form;
+    }
+
+    function element(tag, text, className = '') {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      node.className = className;
+      return node;
+    }
+
+    function withAvatar(node, userId, handle) {
+      node.prepend(avatar(userId, handle));
+      return node;
+    }
+
+    async function showDetail(id, stale, focusReply) {
+      const fields = 'id, user_id, handle, content, media, media_type, media_removed, created_at, parent_id';
+      const [{ data: post, error }, { data: replies, error: replyError }, { data: auth }] = await Promise.all([
+        supabase.from('posts').select(`${fields}, likes(user_id, handle, created_at)`).eq('id', id).maybeSingle(),
+        supabase.from('posts').select(`${fields}, likes(user_id)`).eq('parent_id', id).order('created_at', { ascending: true }),
+        supabase.auth.getSession()
+      ]);
+      if (stale() || !auth.session) return;
+      if (error || replyError || !post) {
+        const failed = error || replyError;
+        $('detailbody').textContent = failed ? '読み込めませんでした: ' + failed.message : 'この投稿は削除されました';
+        return;
+      }
+      const counts = await replyCounts(replies.map(reply => reply.id));
+      if (stale()) return;
+      const myId = auth.session.user.id;
+      const refresh = () => { render(); loadPosts(); };
+      const likers = [...post.likes].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      const likerList = element('div', '', 'likers');
+      likerList.append(...likers.map(like => {
+        const item = element('div', '', 'liker');
+        item.append(userLink(like.user_id, like.handle));
+        return item;
+      }));
+      const old = $('replyform');
+      const form = old?.dataset.parent === String(id) ? old : replyForm(id);
+      let back = '';
+      if (post.parent_id) {
+        back = element('button', `← 返信元(ポストID: ${post.parent_id.toString(32)})を見る`, 'linkbtn');
+        back.type = 'button';
+        back.onclick = () => openDetail(post.parent_id);
+      }
+      const title = element('div', '', 'posthead');
+      const name = element('h3', '');
+      name.append(userLink(post.user_id, post.handle));
+      title.append(name);
+      if (isAdmin) title.append(dotsMenu([['ポスト削除', () => deletePost(post)]]));
+      $('detailbody').replaceChildren(
+        back,
+        title,
+        element('p', post.content, 'content'),
+        mediaView(post),
+        element('small', `${postIdText(post)} ・ ${new Date(post.created_at).toLocaleString('ja-JP')}`),
+        element('div', ''),
+        replyButton(replies.length, () => form.querySelector('textarea').focus()),
+        likeButton(post, myId, refresh),
+        element('h3', `いいね ${likers.length}`),
+        likerList,
+        element('h3', `リプライ ${replies.length}`),
+        form,
+        ...replies.map(reply => postBox(reply, myId, counts, refresh))
+      );
+      if (focusReply) form.querySelector('textarea').focus();
+    }
+
+    // アカウントのページ
+    async function showUser(view, stale) {
+      const { data: auth } = await supabase.auth.getSession();
+      if (stale() || !auth.session) return;
+      const myId = auth.session.user.id;
+      let query = supabase.from('posts')
+        .select('id, user_id, handle, content, media, media_type, media_removed, created_at, parent_id, likes(user_id)')
+        .eq('user_id', view.id);
+      query = view.tab === 'posts' ? query.is('parent_id', null) : query.not('parent_id', 'is', null);
+      const countFollows = column => supabase.from('follows').select('*', { count: 'exact', head: true }).eq(column, view.id);
+      const [{ data: posts, error }, follow, followsMe, following, followers] = await Promise.all([
+        query.order('created_at', { ascending: false }).limit(50),
+        supabase.from('follows').select('followee_id').eq('follower_id', myId).eq('followee_id', view.id).maybeSingle(),
+        supabase.from('follows').select('followee_id').eq('follower_id', view.id).eq('followee_id', myId).maybeSingle(),
+        countFollows('follower_id'),
+        countFollows('followee_id')
+      ]);
+      const counts = error ? {} : await replyCounts(posts.map(post => post.id));
+      if (stale()) return;
+
+      const head = element('div', '', 'profile');
+      head.append(avatar(view.id, view.handle), element('strong', '@' + view.handle));
+      if (view.id !== myId) {
+        if (followsMe.data) head.append(element('span', 'フォローされています', 'followsyou'));
+        const following = !!follow.data;
+        const button = element('button', following ? 'フォロー中' : 'フォロー', 'follow');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', following);
+        button.onclick = async () => {
+          button.disabled = true;
+          const { error } = following
+            ? await supabase.from('follows').delete().eq('follower_id', myId).eq('followee_id', view.id)
+            : await supabase.from('follows').insert({ followee_id: view.id });
+          button.disabled = false;
+          if (error) alert('フォローを変更できませんでした: ' + error.message);
+          else render();
+        };
+        head.append(button);
+        if (isAdmin) head.append(dotsMenu([
+          ['アイコンを剥奪', () => removeIcon(view.id, `@${view.handle} のアイコンを剥奪しますか?`)],
+          ['アカウント削除', () => deleteAccount(view.id, view.handle)]
+        ]));
+      }
+
+      const followCounts = element('div', '', 'followcounts');
+      followCounts.append(...[['フォロー中', following], ['フォロワー', followers]].map(([label, result]) => {
+        const item = element('span', label + ' ');
+        item.append(element('b', result.error ? '-' : String(result.count ?? 0)));
+        return item;
+      }));
+
+      const tabs = element('div', '', 'tabs');
+      tabs.append(...[['posts', 'ポスト'], ['replies', '返信']].map(([tab, label]) => {
+        const button = element('button', label);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', view.tab === tab);
+        button.onclick = () => { view.tab = tab; render(); };
+        return button;
+      }));
+
+      let list;
+      if (error) list = [element('p', '読み込めませんでした: ' + error.message)];
+      else if (!posts.length) list = [element('p', view.tab === 'posts' ? 'ポストはまだありません' : '返信はまだありません')];
+      else list = posts.map(post => postBox(post, myId, counts, () => { render(); loadPosts(); }));
+      $('detailbody').replaceChildren(head, followCounts, tabs, ...list);
+    }
+    $('closedetail').onclick = goBack;
+    $('detail').addEventListener('close', () => { stack = []; });
+
+    $('postform').onsubmit = async e => {
+      e.preventDefault();
+      const content = $('content').value.trim();
+      if ((!content && !picked.length) || length(content) > 500) return;
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session) return;
+      $('send').disabled = true;
+      $('pickbtn').disabled = true;
+      let error;
+      try {
+        const post = { content };
+        if (picked.length) {
+          post.media_type = 'image';
+          post.media = await uploadMedia(auth.session.user.id);
+        }
+        ({ error } = await supabase.from('posts').insert(post));
+        if (error && post.media) await removeMedia(post.media);
+      } catch (failed) {
+        error = failed;
+      }
+      $('send').disabled = false;
+      $('pickbtn').disabled = false;
+      $('progress').textContent = '';
+      if (error) {
+        alert('投稿できませんでした: ' + error.message);
+        return;
+      }
+      picked = [];
+      showPicked();
+      e.target.reset();
+      $('content').oninput();
+      loadPosts();
+    };
+
+    $('auth').onsubmit = async e => {
+      e.preventDefault();
+      const id = $('userid').value.toLowerCase().replace(/^@/, '');
+      if (!/^[a-z0-9-]{2,32}$/.test(id)) {
+        alert('IDは英数字とハイフンで2〜32文字にしてください');
+        return;
+      }
+      const data = { email: `${id}@${DOMAIN}`, password: $('pass').value };
+      const signup = e.submitter.value === 'signup';
+      const { error } = signup
+        ? await supabase.auth.signUp(data)
+        : await supabase.auth.signInWithPassword(data);
+      if (error) {
+        alert((signup ? '作成できませんでした: ' : 'ログインできませんでした: ') + error.message);
+      } else {
+        e.target.reset();
+      }
+    };
+
+    function showAccounts() {
+      $('accounts').replaceChildren(...load().map(account => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = `@${account.handle}${account.slot === current ? ' ✓' : ''}`;
+        button.setAttribute('aria-current', account.slot === current);
+        button.prepend(avatar(account.id, account.handle));
+        button.onclick = () => { if (account.slot !== current) switchTo(account.slot); };
+        return button;
+      }));
+    }
+
+    // このスロットのログイン状態を一覧に反映する
+    async function remember(session) {
+      const others = load().filter(a => a.slot !== current);
+      if (session) {
+        const handle = session.user.email.split('@')[0];
+        // 同じアカウントが別のスロットにあれば片付ける
+        const same = others.filter(a => a.handle === handle);
+        save([...others.filter(a => a.handle !== handle), { slot: current, handle, id: session.user.id }]
+          .sort((a, b) => a.handle.localeCompare(b.handle)));
+        for (const a of same) await signOutSlot(a.slot);
+        showAccounts();
+      } else if (load().some(a => a.slot === current)) {
+        save(others);
+        if (others.length) switchTo(others[0].slot);
+      }
+      $('back').hidden = !!session || !load().length;
+      // 追加のときは既存のアカウントでのログインだけ
+      // 追加中は、選んだほう(ログインか作成)のボタンだけを出す
+      const adding = !session && load().length > 0;
+      const creating = sessionStore.getItem('workitte-mode') === 'signup';
+      document.querySelector('button[value="signup"]').hidden = adding && !creating;
+      document.querySelector('button[value="login"]').hidden = adding && creating;
+    }
+    supabase.auth.onAuthStateChange((_event, session) => setTimeout(remember, 0, session));
+
+    const toggleMenu = open => {
+      $('menu').hidden = !open;
+      $('accountsbtn').setAttribute('aria-expanded', open);
+    };
+    $('accountsbtn').onclick = () => { showAccounts(); toggleMenu($('menu').hidden); };
+    document.addEventListener('click', e => { if (!e.target.closest('.switcher')) toggleMenu(false); });
+
+    function addSlot(mode) {
+      const used = load().map(a => a.slot);
+      const free = [...Array(MAX).keys()].find(slot => !used.includes(slot));
+      if (free === undefined) {
+        alert(`同時にログインできるのは${MAX}アカウントまでです`);
+        return;
+      }
+      sessionStore.setItem('workitte-mode', mode);
+      switchTo(free);
+    }
+    $('addaccount').onclick = () => addSlot('login');
+    $('newaccount').onclick = () => addSlot('signup');
+    $('back').onclick = () => switchTo(load()[0].slot);
+
+    // ログアウトは今のアカウントだけ(残りがあれば自動で切り替わる)
+    $('logout').onclick = () => signOutSlot(current);
+
+    $('logoutall').onclick = async () => {
+      if (!confirm('すべてのアカウントからログアウトしますか?')) return;
+      const slots = load().map(a => a.slot);
+      save([]);
+      for (const slot of slots) await signOutSlot(slot);
+      switchTo(0);
+    };
+    // ページの切り替えと通知
+    let page = 'home';
+
+    function setPage(name) {
+      page = name;
+      $('pagetitle').textContent = { home: 'ホーム', search: '検索', notifications: '通知', wiki: 'ウィキ', community: 'コミュニティ', about: '詳細' }[name];
+      for (const id of ['who', 'postform', 'posts']) $(id).hidden = name !== 'home';
+      $('search').hidden = name !== 'search';
+      $('notifications').hidden = name !== 'notifications';
+      $('wiki').hidden = name !== 'wiki';
+      $('community').hidden = name !== 'community';
+      $('about').hidden = name !== 'about';
+      for (const [id, target] of [['navhome', 'home'], ['navsearch', 'search'], ['navnotify', 'notifications'], ['navwiki', 'wiki'], ['navcommunity', 'community'], ['navabout', 'about']]) {
+        if (name === target) $(id).setAttribute('aria-current', 'page');
+        else $(id).removeAttribute('aria-current');
+      }
+      scrollTo(0, 0);
+    }
+
+    // 検索
+    let sort = 'popular';
+    let searchCount = 0;
+    let searchTimer;
+    async function runSearch() {
+      const count = ++searchCount;
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session) return;
+      const word = $('query').value.trim();
+      let query = supabase.from('posts')
+        .select('id, user_id, handle, content, media, media_type, media_removed, created_at, parent_id, likes(user_id)');
+      // % や _ はそのままの文字として探す
+      if (word) query = query.ilike('content', `%${word.replace(/[\\%_]/g, '\\$&')}%`);
+      query = sort === 'replies' ? query.not('parent_id', 'is', null) : query.is('parent_id', null);
+      const { data, error } = await query
+        .order('created_at', { ascending: sort === 'oldest' })
+        .limit(sort === 'popular' ? 200 : 50);
+      const counts = error ? {} : await replyCounts(data.map(post => post.id));
+      if (count !== searchCount) return;
+      if (error) {
+        $('results').textContent = '検索できませんでした: ' + error.message;
+        return;
+      }
+      let posts = data;
+      if (sort === 'popular') {
+        // いいねと返信が多い順(同じなら新しい順)
+        const score = post => post.likes.length + (counts[post.id] || 0);
+        posts = [...data].sort((a, b) => score(b) - score(a)).slice(0, 50);
+      }
+      if (!posts.length) $('results').textContent = '見つかりませんでした';
+      else $('results').replaceChildren(...posts.map(post => postBox(post, auth.session.user.id, counts, loadPosts)));
+    }
+    $('query').oninput = () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(runSearch, 300);
+    };
+    for (const button of $('searchtabs').children) button.onclick = () => {
+      sort = button.dataset.sort;
+      for (const other of $('searchtabs').children) other.setAttribute('aria-pressed', other === button);
+      runSearch();
+    };
+    $('navsearch').onclick = e => { e.preventDefault(); setPage('search'); runSearch(); };
+
+    function setBadge(count) {
+      $('badge').hidden = !count;
+      $('badge').textContent = count > 99 ? '99+' : count;
+    }
+
+    async function checkNotifications() {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return setBadge(0);
+      const { count, error } = await supabase
+        .rpc('my_notifications', {}, { count: 'exact', head: true })
+        .eq('is_read', false);
+      if (!error) setBadge(count);
+    }
+
+    const messages = {
+      like: 'さんがあなたのポストにいいねしました',
+      follow: 'さんがあなたをフォローしました',
+      reply: 'さんから返信が来ました'
+    };
+
+    async function loadNotifications() {
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session) return;
+      const { data, error } = await supabase.rpc('my_notifications')
+        .order('id', { ascending: false }).limit(50);
+      if (error) {
+        $('notifylist').textContent = '読み込めませんでした: ' + error.message;
+        return;
+      }
+      if (!data.length) {
+        $('notifylist').textContent = '通知はまだありません';
+      } else {
+        $('notifylist').replaceChildren(...data.map(item => {
+          const button = element('button', '', item.is_read ? 'notice' : 'notice unread');
+          button.type = 'button';
+          const message = item.type === 'community_added' ? `@${item.actor_handle}さんがあなたをコミュニティ「${item.community_name}」に追加しました`
+            : item.type === 'community_approved' ? `コミュニティ「${item.community_name}」への参加が承認されました`
+            : `@${item.actor_handle}${messages[item.type]}`;
+          const text = element('span', message);
+          text.append(element('small', new Date(item.created_at).toLocaleString('ja-JP')));
+          button.append(avatar(item.actor_id, item.actor_handle), text);
+          button.onclick = () => {
+            if (item.community_id) {
+              setPage('community');
+              openCommunity(item.community_id);
+            } else if (item.type === 'follow') openUser(item.actor_id, item.actor_handle);
+            else openDetail(item.post_id);
+          };
+          return button;
+        }));
+      }
+      // 開いたら既読にする
+      await supabase.from('notifications').update({ is_read: true })
+        .eq('user_id', auth.session.user.id).eq('is_read', false);
+      setBadge(0);
+    }
+
+    $('navhome').onclick = e => { e.preventDefault(); setPage('home'); loadPosts(); };
+    $('navnotify').onclick = e => { e.preventDefault(); setPage('notifications'); loadNotifications(); };
+
+    const boxes = [...$('settings').querySelectorAll('input')];
+    $('settingsbtn').onclick = async () => {
+      const { data, error } = await supabase.from('notification_settings').select('*').maybeSingle();
+      if (error) {
+        alert('設定を読み込めませんでした: ' + error.message);
+        return;
+      }
+      for (const box of boxes) box.checked = data?.[box.name] ?? true;
+      $('settings').showModal();
+    };
+    $('settingsbtn2').onclick = () => $('settingsbtn').onclick();
+    for (const box of boxes) box.onchange = async () => {
+      const values = Object.fromEntries(boxes.map(b => [b.name, b.checked]));
+      const { data: auth } = await supabase.auth.getSession();
+      const { error } = await supabase.from('notification_settings')
+        .upsert({ user_id: auth.session.user.id, ...values });
+      if (error) {
+        box.checked = !box.checked;
+        alert('設定を保存できませんでした: ' + error.message);
+        return;
+      }
+      checkNotifications();
+      if (page === 'notifications') loadNotifications();
+    };
+    $('closesettings').onclick = () => $('settings').close();
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        setPage('home');
+        $('query').value = '';
+        picked = [];
+        showPicked();
+        $('results').replaceChildren();
+        setBadge(0);
+        $('settings').close();
+        $('notifylist').replaceChildren();
+      } else setTimeout(checkNotifications, 0);
+    });
+    addEventListener('focus', checkNotifications);
+    setInterval(checkNotifications, 30000);
+
+    // ===== MediaWiki構文をHTMLにする(主な記法のみ) =====
+    const wikiEscape = text => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // ページ名をそろえる(空白と先頭の大文字、テンプレート空間)
+    function wikiTitle(text) {
+      let title = String(text).replace(/[_\s]+/g, ' ').trim();
+      let space = '';
+      const match = title.match(/^(template|テンプレート)\s*[::]\s*/i);
+      if (match) {
+        space = 'テンプレート:';
+        title = title.slice(match[0].length);
+      }
+      return title ? space + title[0].toUpperCase() + title.slice(1) : '';
+    }
+
+    // {{テンプレート}} {{{引数}}} [[リンク]] を木の形に分解する
+    function wikiParse(source) {
+      const root = { type: 'root', parts: [[]] };
+      const stack = [root];
+      const add = node => stack.at(-1).parts.at(-1).push(node);
+      const tokens = source.match(/\{\{\{(?!\{)|\}\}\}|\{\{|\}\}|\[\[|\]\]|\||[^{}\[\]|]+|[\s\S]/g) || [];
+      const open = { '{{{': 'param', '{{': 'template', '[[': 'link' };
+      const close = { param: '}}}', template: '}}', link: ']]' };
+      const opener = { param: '{{{', template: '{{', link: '[[' };
+      for (let i = 0; i < tokens.length; i++) {
+        let token = tokens[i];
+        const top = stack.at(-1);
+        // テンプレートの終わりの }}} は }} と } に分ける
+        if (token === '}}}' && top.type !== 'param') {
+          tokens.splice(i + 1, 0, '}');
+          token = '}}';
+        }
+        if (open[token] && stack.length < 40) stack.push({ type: open[token], parts: [[]] });
+        else if (top !== root && token === close[top.type]) {
+          stack.pop();
+          add(top);
+        } else if (token === '|' && top !== root) top.parts.push([]);
+        else add(token);
+      }
+      // 閉じていないものはただの文字に戻す
+      while (stack.length > 1) {
+        const node = stack.pop();
+        add(opener[node.type]);
+        node.parts.forEach((part, i) => {
+          if (i) add('|');
+          part.forEach(add);
+        });
+      }
+      return root.parts[0];
+    }
+
+    // テンプレートを展開する。load(ページ名) は本文かnullを返す
+    async function wikiExpand(source, load) {
+      let calls = 0;
+      let size = 0;
+      const limit = text => {
+        size += text.length;
+        if (size > 1000000) throw new Error('テンプレートの展開が大きすぎます');
+        return text;
+      };
+      const transclude = text => {
+        const only = [...text.matchAll(/<onlyinclude>([\s\S]*?)<\/onlyinclude>/gi)];
+        if (only.length) return only.map(m => m[1]).join('');
+        return text.replace(/<noinclude>[\s\S]*?(<\/noinclude>|$)/gi, '').replace(/<\/?includeonly>/gi, '');
+      };
+      async function run(nodes, params, seen) {
+        let out = '';
+        for (const node of nodes) out += typeof node === 'string' ? node : await one(node, params, seen);
+        return limit(out);
+      }
+      async function one(node, params, seen) {
+        const part = async i => node.parts[i] ? run(node.parts[i], params, seen) : '';
+        if (node.type === 'link') {
+          const inner = [];
+          for (let i = 0; i < node.parts.length; i++) inner.push(await part(i));
+          return `[[${inner.join('|')}]]`;
+        }
+        if (node.type === 'param') {
+          const name = (await part(0)).trim();
+          if (params.has(name)) return params.get(name);
+          return node.parts.length > 1 ? part(1) : `{{{${name}}}}`;
+        }
+        const head = await part(0);
+        const name = head.trim();
+        if (name === '!') return '|';
+        if (name.startsWith('#if:')) return (await part(name.slice(4).trim() ? 1 : 2)).trim();
+        if (name.startsWith('#ifeq:')) return (await part(name.slice(6).trim() === (await part(1)).trim() ? 2 : 3)).trim();
+        const title = wikiTitle(name.startsWith(':') ? name.slice(1) : /^(template|テンプレート)\s*[::]/i.test(name) ? name : 'テンプレート:' + name);
+        if (!title || /[\[\]{}<>#\n]/.test(name)) return `{{${head}}}`;
+        if (seen.includes(title)) return `(テンプレートがループしています: ${title})`;
+        if (seen.length >= 10 || ++calls > 200) return '(テンプレートが多すぎます)';
+        const body = await load(title);
+        if (body === null) return `[[${title}]]`;
+        const args = new Map();
+        let position = 0;
+        for (let i = 1; i < node.parts.length; i++) {
+          const value = await part(i);
+          const eq = value.indexOf('=');
+          if (eq > 0 && !/[<\[\n]/.test(value.slice(0, eq))) args.set(value.slice(0, eq).trim(), value.slice(eq + 1).trim());
+          else args.set(String(++position), value);
+        }
+        const result = await run(wikiParse(transclude(body)), args, [...seen, title]);
+        return /^(\{\||[*#:;=])/.test(result) ? '\n' + result : result;
+      }
+      return run(wikiParse(source), new Map(), []);
+    }
+
+    // 表などの属性は安全なものだけ残す(元の文字はエスケープ済み)
+    function wikiAttributes(text) {
+      let out = '';
+      for (const [, name, value] of text.matchAll(/([a-z]+)\s*=\s*(?:&quot;(.*?)&quot;|&#39;.*?&#39;)/gi)) {
+        if (value === undefined) continue;
+        const key = name.toLowerCase();
+        if (key === 'class' && /^[\w -]+$/.test(value)) {
+          const classes = value.split(' ').filter(c => ['wikitable', 'infobox'].includes(c));
+          if (classes.length) out += ` class="${classes.join(' ')}"`;
+        } else if ((key === 'colspan' || key === 'rowspan') && /^\d{1,2}$/.test(value)) out += ` ${key}="${value}"`;
+        else if (key === 'style') {
+          const styles = value.split(';').map(v => v.trim()).filter(v =>
+            /^(background|background-color|color|text-align|vertical-align|width|float|font-weight|font-size|margin)\s*:\s*[#a-z0-9 .%-]+$/i.test(v));
+          if (styles.length) out += ` style="${styles.join(';')}"`;
+        }
+      }
+      return out;
+    }
+
+    function wikiInline(text, keep, refs) {
+      // 内部リンク
+      text = text.replace(/\[\[([^\[\]|\n]+)(?:\|([^\[\]\n]*))?\]\]/g, (all, target, label) => {
+        const raw = target.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/^:/, '');
+        const title = wikiTitle(raw.split('#')[0]);
+        if (!title) return all;
+        return keep(`<a href="#" class="wikilink" data-title="${wikiEscape(title)}">`) + (label || target.replace(/^:/, '')) + keep('</a>');
+      });
+      // 外部リンク(httpとhttpsだけ)
+      const external = (url, label) => keep(`<a href="${url}" target="_blank" rel="noopener noreferrer nofollow">`) + label + keep('</a>');
+      let number = 0;
+      text = text.replace(/\[(https?:\/\/[^\s\[\]\x00]+)(?: +([^\]\n]*))?\]/g, (all, url, label) => external(url, label || `[${++number}]`));
+      text = text.replace(/(^|[\s(:、。])(https?:\/\/[^\s<\[\]\x00]+)/g, (all, before, url) => before + external(url, keep(url)));
+      // 太字と斜体
+      return text
+        .replace(/&#39;&#39;&#39;&#39;&#39;(.+?)&#39;&#39;&#39;&#39;&#39;/g, '<i><b>$1</b></i>')
+        .replace(/&#39;&#39;&#39;(.+?)&#39;&#39;&#39;/g, '<b>$1</b>')
+        .replace(/&#39;&#39;(.+?)&#39;&#39;/g, '<i>$1</i>');
+    }
+
+    function wikiBlocks(source, keep, refs) {
+      const lines = source.split('\n');
+      const out = [];
+      const headings = [];
+      let paragraph = [];
+      let pre = [];
+      let lists = [];
+      let tables = [];
+      const inline = text => wikiInline(text, keep, refs);
+      const flushText = () => {
+        if (paragraph.length) out.push(`<p>${inline(paragraph.join('\n'))}</p>`);
+        if (pre.length) out.push(`<pre>${inline(pre.join('\n'))}</pre>`);
+        paragraph = [];
+        pre = [];
+      };
+      const closeLists = (depth = 0) => {
+        while (lists.length > depth) {
+          const last = lists.pop();
+          out.push(`</${last.item}></${last.list}>`);
+        }
+      };
+      const flush = () => { flushText(); closeLists(); };
+      const kinds = { '*': ['ul', 'li'], '#': ['ol', 'li'], ':': ['dl', 'dd'], ';': ['dl', 'dt'] };
+      const cell = (tag, text) => {
+        // 「属性 | 中身」の形なら属性を分ける([[a|b]] の | は除く)
+        const match = text.match(/^([^|\[\x00]*?=[^|\[\x00]*)\|(?!\|)(.*)$/);
+        const table = tables.at(-1);
+        if (table.cell) out.push(`</${table.cell}>`);
+        if (!table.row) { out.push('<tr>'); table.row = true; }
+        out.push(`<${tag}${match ? wikiAttributes(match[1]) : ''}>`, inline((match ? match[2] : text).trim()));
+        table.cell = tag;
+      };
+      for (const line of lines) {
+        let match;
+        const table = tables.at(-1);
+        if ((match = line.match(/^\s*(:*)\s*\{\|(.*)$/))) {
+          flush();
+          out.push(`<table${wikiAttributes(match[2])}>`);
+          tables.push({ row: false, cell: null });
+        } else if (table && /^\s*\|\}/.test(line)) {
+          flush();
+          if (table.cell) out.push(`</${table.cell}>`);
+          if (table.row) out.push('</tr>');
+          out.push('</table>');
+          tables.pop();
+        } else if (table && /^\s*\|-/.test(line)) {
+          flush();
+          if (table.cell) out.push(`</${table.cell}>`);
+          if (table.row) out.push('</tr>');
+          table.row = false;
+          table.cell = null;
+        } else if (table && (match = line.match(/^\s*\|\+(.*)$/))) {
+          flush();
+          out.push(`<caption>${inline(match[1].trim())}</caption>`);
+        } else if (table && (match = line.match(/^\s*([|!])(.*)$/))) {
+          flush();
+          const tag = match[1] === '!' ? 'th' : 'td';
+          const split = tag === 'th' ? /!!|\|\|/ : /\|\|/;
+          for (const part of match[2].split(split)) cell(tag, part);
+        } else if ((match = line.match(/^(={1,6})\s*(.+?)\s*\1\s*$/))) {
+          flush();
+          const level = match[1].length;
+          const id = `wiki-h${headings.length}`;
+          const html = inline(match[2]);
+          headings.push({ level, id, html });
+          out.push(`<h${level} id="${id}">${html}</h${level}>`);
+        } else if (/^----+/.test(line)) {
+          flush();
+          out.push('<hr>');
+        } else if ((match = line.match(/^([*#:;]+)\s*(.*)$/))) {
+          flushText();
+          const marks = match[1].slice(0, 16);
+          let same = 0;
+          while (same < lists.length && same < marks.length && lists[same].list === kinds[marks[same]][0]) same++;
+          closeLists(same);
+          if (same === marks.length) {
+            const last = lists[same - 1];
+            out.push(`</${last.item}>`);
+            last.item = kinds[marks[same - 1]][1];
+            out.push(`<${last.item}>`);
+          }
+          for (let i = same; i < marks.length; i++) {
+            const [list, item] = kinds[marks[i]];
+            out.push(`<${list}><${item}>`);
+            lists.push({ list, item });
+          }
+          out.push(inline(match[2]));
+        } else if (/^ +\S/.test(line)) {
+          if (paragraph.length || lists.length) flush();
+          pre.push(line.slice(1));
+        } else if (!line.trim()) {
+          flush();
+        } else {
+          if (pre.length || lists.length) flush();
+          if (table?.cell) out.push(inline(line) + '\n');
+          else paragraph.push(line);
+        }
+      }
+      flush();
+      while (tables.length) {
+        const table = tables.pop();
+        if (table.cell) out.push(`</${table.cell}>`);
+        if (table.row) out.push('</tr>');
+        out.push('</table>');
+      }
+      return { html: out.join(''), headings };
+    }
+
+    // 本文全体をHTMLにする。isTemplatePage のときは noinclude も表示する
+    async function wikiRender(source, load, isTemplatePage = false) {
+      const stored = [];
+      const keep = html => `\x00${stored.push(html) - 1}\x00`;
+      const nowiki = [];
+      // 制御文字を除き、コメントと nowiki を先に退避する
+      let text = String(source).replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b-\x1f]/g, '')
+        .replace(/<!--[\s\S]*?(-->|$)/g, '')
+        .replace(/<(nowiki|pre)>([\s\S]*?)<\/\1>/gi, (all, tag, body) => {
+          const html = wikiEscape(body);
+          return `\x01${nowiki.push(tag.toLowerCase() === 'pre' ? `<pre>${html}</pre>` : html) - 1}\x01`;
+        });
+      const redirect = text.match(/^\s*#(?:REDIRECT|転送)\s*\[\[([^\]|#]+)/i);
+      if (redirect) {
+        const title = wikiTitle(redirect[1]);
+        return `<p>↪ 転送先: <a href="#" class="wikilink" data-title="${wikiEscape(title)}">${wikiEscape(title)}</a></p>`;
+      }
+      if (isTemplatePage) text = text.replace(/<includeonly>[\s\S]*?(<\/includeonly>|$)/gi, '').replace(/<\/?(noinclude|onlyinclude)>/gi, '');
+      text = await wikiExpand(text, load);
+      // テンプレートの中の nowiki も退避
+      text = text.replace(/<nowiki>([\s\S]*?)<\/nowiki>/gi, (all, body) => `\x01${nowiki.push(wikiEscape(body)) - 1}\x01`);
+      const noToc = /__(NOTOC|目次非表示)__/.test(text);
+      text = text.replace(/__[A-Z]+__|__目次非表示__/g, '');
+      const categories = [];
+      text = text.replace(/\[\[\s*(?:Category|カテゴリ)\s*:\s*([^\]|]+)(?:\|[^\]]*)?\]\]/gi, (all, name) => {
+        categories.push(name.trim());
+        return '';
+      });
+      text = wikiEscape(text);
+      // 使ってよいHTMLタグだけ戻す
+      text = text.replace(/&lt;(\/?)(br|sup|sub|small|big|s|u|del|ins|code|center)\s*\/?&gt;/gi, (all, slash, tag) => keep(`<${slash}${tag.toLowerCase()}>`));
+      const refs = [];
+      text = text.replace(/&lt;ref(?:\s[^&]*?)?&gt;([\s\S]*?)&lt;\/ref&gt;/gi, (all, body) => {
+        refs.push(body.trim());
+        return keep(`<sup>[${refs.length}]</sup>`);
+      });
+      const refList = () => refs.length ? `<ol class="refs">${refs.map(r => `<li>${wikiInline(r, keep, refs)}</li>`).join('')}</ol>` : '';
+      let listed = false;
+      text = text.replace(/&lt;references\s*\/?&gt;/gi, () => { listed = true; return '\n\x02\n'; });
+      let { html, headings } = wikiBlocks(text, keep, refs);
+      html = html.replace(/(<p>)?\x02(<\/p>)?/g, refList);
+      if (!listed) html += refList();
+      if (!noToc && headings.length >= 4) {
+        const toc = headings.map(h => `<li style="margin-left:${(h.level - 2) * 16}px"><a href="#" data-anchor="${h.id}">${h.html.replace(/\x00(\d+)\x00/g, (a, i) => /^<\/?a\b/.test(stored[i]) ? '' : stored[i])}</a></li>`).join('');
+        html = html.replace(/<h[1-6] id="wiki-h0">/, m => `<div class="toc"><b>目次</b><ul>${toc}</ul></div>${m}`);
+      }
+      if (categories.length) html += `<div class="categories">カテゴリ: ${categories.map(wikiEscape).join(' | ')}</div>`;
+      // 退避したものを戻す(入れ子があるので繰り返す)
+      for (let i = 0; i < 5 && /\x00\d+\x00/.test(html); i++) html = html.replace(/\x00(\d+)\x00/g, (all, n) => stored[n]);
+      return html.replace(/\x01(\d+)\x01/g, (all, n) => nowiki[n]);
+    }
+
+    // ===== ウィキの画面 =====
+    let wikiToken = 0;
+    const wikiBox = () => $('wikibody');
+
+    function wikiButton(text, onClick, className = 'wbtn') {
+      const button = element('button', text, className);
+      button.type = 'button';
+      button.onclick = onClick;
+      return button;
+    }
+    const wikiDate = value => new Date(value).toLocaleString('ja-JP');
+    const wikiFail = error => wikiBox().replaceChildren(wikiButton('← ウィキのトップ', openWikiHome),
+      element('p', '読み込めませんでした: ' + error.message));
+
+    async function wikiPage(title) {
+      const { data, error } = await supabase.from('wiki_pages').select('*').eq('title', title).maybeSingle();
+      if (error) throw error;
+      return data;
+    }
+
+    async function wikiHtml(content, title) {
+      const cache = new Map();
+      const load = name => {
+        if (!cache.has(name)) cache.set(name, wikiPage(name).then(page => page?.content ?? null));
+        return cache.get(name);
+      };
+      const box = element('div', '', 'wikitext');
+      try {
+        box.innerHTML = await wikiRender(content, load, title.startsWith('テンプレート:'));
+      } catch (error) {
+        box.textContent = '表示できませんでした: ' + error.message;
+        return box;
+      }
+      const links = [...box.querySelectorAll('a.wikilink')];
+      for (const link of links) link.onclick = e => { e.preventDefault(); openWikiPage(link.dataset.title); };
+      for (const link of box.querySelectorAll('a[data-anchor]')) link.onclick = e => {
+        e.preventDefault();
+        box.querySelector('#' + link.dataset.anchor)?.scrollIntoView();
+      };
+      // まだないページへのリンクは赤くする
+      if (links.length) {
+        const titles = [...new Set(links.map(link => link.dataset.title))].slice(0, 200);
+        const { data } = await supabase.from('wiki_pages').select('title').in('title', titles);
+        if (data) {
+          const exists = new Set(data.map(page => page.title));
+          for (const link of links) link.classList.toggle('new', !exists.has(link.dataset.title));
+        }
+      }
+      return box;
+    }
+
+    async function openWikiHome(filter = 'article') {
+      if (typeof filter !== 'string') filter = 'article';
+      const token = ++wikiToken;
+      const form = element('form', '', 'wikisearch');
+      const input = document.createElement('input');
+      input.placeholder = 'ページ名(テンプレートは「テンプレート:名前」)';
+      input.maxLength = 100;
+      input.required = true;
+      form.append(input, element('button', '開く・作成', 'wbtn'));
+      form.onsubmit = e => {
+        e.preventDefault();
+        const title = wikiTitle(input.value);
+        if (!title || /[\[\]{}|#<>]/.test(title)) alert('このページ名は使えません( [ ] { } | # < > は使えません)');
+        else openWikiPage(title);
+      };
+      const tabs = element('div', '', 'tabs');
+      for (const [key, label] of [['article', '記事'], ['template', 'テンプレート']]) {
+        const button = wikiButton(label, () => openWikiHome(key), '');
+        button.setAttribute('aria-pressed', filter === key);
+        tabs.append(button);
+      }
+      const list = element('div', '読み込み中…');
+      const tools = element('div', '', 'wikitools');
+      if (isAdmin) tools.append(wikiButton('ブロック一覧', openWikiBlocks));
+      wikiBox().replaceChildren(element('h2', 'ウィキ'), form, tools, tabs, list);
+
+      let query = supabase.from('wiki_pages').select('title, updated_at');
+      query = filter === 'template' ? query.like('title', 'テンプレート:%') : query.not('title', 'like', 'テンプレート:%');
+      const { data, error } = await query.order('updated_at', { ascending: false }).limit(100);
+      if (token !== wikiToken) return;
+      if (error) list.textContent = '読み込めませんでした: ' + error.message;
+      else if (!data.length) list.textContent = 'ページはまだありません';
+      else list.replaceChildren(...data.map(page => {
+        const row = wikiButton(page.title, () => openWikiPage(page.title), 'wikirow');
+        row.append(element('small', wikiDate(page.updated_at)));
+        return row;
+      }));
+    }
+
+    function wikiHeader(title, active, page) {
+      const tabs = element('div', '', 'tabs');
+      for (const [key, label, action] of [['view', '閲覧', openWikiPage], ['edit', '編集', openWikiEdit], ['history', '履歴', openWikiHistory]]) {
+        const button = wikiButton(label, () => action(title), '');
+        button.setAttribute('aria-pressed', active === key);
+        tabs.append(button);
+      }
+      const tools = element('div', '', 'wikitools');
+      tools.append(wikiButton('← ウィキのトップ', () => openWikiHome()));
+      if (isAdmin && page) tools.append(wikiButton('ページを削除', async () => {
+        if (!confirm(`「${title}」を削除しますか?履歴も消え、元に戻せません。`)) return;
+        const { error } = await supabase.rpc('wiki_delete', { p_page: page.id });
+        if (error) alert('削除できませんでした: ' + error.message);
+        else openWikiHome();
+      }, 'wbtn danger'));
+      return [tools, element('h2', title), tabs];
+    }
+
+    async function openWikiPage(title) {
+      // 投稿などの小窓から来た場合に備えて、ウィキの画面にする
+      const token = ++wikiToken;
+      wikiBox().replaceChildren(element('p', '読み込み中…'));
+      scrollTo(0, 0);
+      try {
+        const page = await wikiPage(title);
+        const body = page ? await wikiHtml(page.content, title)
+          : element('p', 'このページはまだありません。「編集」から作成できます。');
+        if (token !== wikiToken) return;
+        wikiBox().replaceChildren(...wikiHeader(title, 'view', page), body);
+      } catch (error) {
+        if (token === wikiToken) wikiFail(error);
+      }
+    }
+
+    async function openWikiEdit(title, oldContent) {
+      const token = ++wikiToken;
+      wikiBox().replaceChildren(element('p', '読み込み中…'));
+      let page, block;
+      try {
+        page = await wikiPage(title);
+        const result = await supabase.rpc('wiki_my_block');
+        if (result.error) throw result.error;
+        block = result.data;
+      } catch (error) {
+        if (token === wikiToken) wikiFail(error);
+        return;
+      }
+      if (token !== wikiToken) return;
+      if (block) {
+        wikiBox().replaceChildren(...wikiHeader(title, 'edit', page),
+          element('p', `あなたはブロックされています。${wikiDate(block)} まで編集できません。`, 'wikinote'));
+        return;
+      }
+      const text = document.createElement('textarea');
+      text.className = 'wikiedit';
+      text.rows = 16;
+      text.maxLength = 100000;
+      text.value = oldContent ?? page?.content ?? '';
+      const summary = document.createElement('input');
+      summary.placeholder = '編集内容の要約(任意)';
+      summary.maxLength = 200;
+      const preview = element('div', '', 'wikipreview');
+      const save = wikiButton('保存する', async () => {
+        if (!page && !text.value.trim()) return alert('本文を入力してください');
+        save.disabled = true;
+        const { error } = await supabase.rpc('wiki_save',
+          { p_title: title, p_content: text.value, p_summary: summary.value, p_base: page?.revision_id ?? 0 });
+        save.disabled = false;
+        if (error) alert('保存できませんでした: ' + error.message);
+        else openWikiPage(title);
+      });
+      const show = wikiButton('プレビュー', async () => preview.replaceChildren(element('small', 'プレビュー'), await wikiHtml(text.value, title)));
+      const actions = element('div', '', 'wikitools');
+      actions.append(show, save);
+      const help = element('details', '', 'wikihelp');
+      help.append(element('summary', '書き方'), element('pre',
+        "== 見出し ==\n'''太字''' ''斜体''\n* 箇条書き  # 番号つき\n[[ページ名]] [[ページ名|表示する文字]]\n[https://example.com 外部リンク]\n{{テンプレート名|値1|名前=値2}}\nテンプレート内の引数: {{{1}}} {{{名前|初期値}}}\n表: {| class=\"wikitable\"\n! 見出し !! 見出し\n|-\n| 内容 || 内容\n|}"));
+      wikiBox().replaceChildren(...wikiHeader(title, 'edit', page), text, summary, actions,
+        element('p', '編集すると、IDとIPアドレスが記録されます(IPは荒らし対策用で、画面には管理者のブロック一覧にだけ出ます)。', 'wikinote'),
+        help, preview);
+    }
+
+    async function openWikiHistory(title) {
+      const token = ++wikiToken;
+      wikiBox().replaceChildren(element('p', '読み込み中…'));
+      try {
+        const page = await wikiPage(title);
+        let revisions = [];
+        if (page) {
+          const { data, error } = await supabase.from('wiki_revisions')
+            .select('id, content, summary, user_id, handle, created_at')
+            .eq('page_id', page.id).order('id', { ascending: false }).limit(50);
+          if (error) throw error;
+          revisions = data;
+        }
+        if (token !== wikiToken) return;
+        const rows = revisions.map((rev, i) => {
+          const row = element('div', '', 'wikirev');
+          const older = revisions[i + 1];
+          const diff = [...rev.content].length - (older ? [...older.content].length : 0);
+          const info = element('div', `${wikiDate(rev.created_at)} ・ @${rev.handle} ・ ${older || revisions.length < 50 ? (diff >= 0 ? '+' : '') + diff + '文字' : ''}`);
+          if (rev.summary) info.append(element('small', rev.summary));
+          const tools = element('div', '', 'wikitools');
+          tools.append(wikiButton('この版を見る', () => openWikiRevision(title, rev, older)));
+          if (isAdmin && rev.user_id) tools.append(wikiButton('ブロック', () => openBlockDialog(rev.user_id, rev.handle), 'wbtn danger'));
+          row.append(info, tools);
+          return row;
+        });
+        wikiBox().replaceChildren(...wikiHeader(title, 'history', page),
+          ...(rows.length ? rows : [element('p', '履歴はありません')]));
+      } catch (error) {
+        if (token === wikiToken) wikiFail(error);
+      }
+    }
+
+    // 行ごとの違い(追加と削除)
+    function wikiDiff(before, after) {
+      const a = before ? before.split('\n') : [];
+      const b = after.split('\n');
+      let start = 0;
+      while (start < a.length && start < b.length && a[start] === b[start]) start++;
+      let end = 0;
+      while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+      const box = element('pre', '', 'wikidiff');
+      for (const line of a.slice(start, a.length - end)) box.append(element('div', '- ' + line, 'del-line'));
+      for (const line of b.slice(start, b.length - end)) box.append(element('div', '+ ' + line, 'add-line'));
+      if (!box.children.length) box.textContent = '変更はありません';
+      return box;
+    }
+
+    async function openWikiRevision(title, rev, older) {
+      const token = ++wikiToken;
+      const body = await wikiHtml(rev.content, title);
+      if (token !== wikiToken) return;
+      const tools = element('div', '', 'wikitools');
+      tools.append(wikiButton('← 履歴', () => openWikiHistory(title)), wikiButton('この版を元に編集', () => openWikiEdit(title, rev.content)));
+      wikiBox().replaceChildren(tools, element('h2', title),
+        element('p', `${wikiDate(rev.created_at)} に @${rev.handle} が保存した版`, 'wikinote'),
+        element('b', '前の版からの変更'), wikiDiff(older?.content, rev.content), body);
+      scrollTo(0, 0);
+    }
+
+    let blockTarget;
+    function openBlockDialog(userId, handle) {
+      blockTarget = userId;
+      $('blockname').textContent = `@${handle} をブロック`;
+      $('blockip').checked = false;
+      $('blockreason').value = '';
+      $('blockdialog').showModal();
+    }
+    $('blockcancel').onclick = () => $('blockdialog').close();
+    $('blockok').onclick = async () => {
+      $('blockok').disabled = true;
+      const { error } = await supabase.rpc('wiki_block', {
+        p_user: blockTarget, p_duration: $('blocktime').value, p_with_ip: $('blockip').checked, p_reason: $('blockreason').value });
+      $('blockok').disabled = false;
+      if (error) return alert('ブロックできませんでした: ' + error.message);
+      $('blockdialog').close();
+      alert('ブロックしました');
+    };
+
+    async function openWikiBlocks() {
+      const token = ++wikiToken;
+      const { data, error } = await supabase.rpc('wiki_block_list');
+      if (token !== wikiToken) return;
+      if (error) return wikiFail(error);
+      const rows = data.map(block => {
+        const row = element('div', '', 'wikirev');
+        const info = element('div', `${block.ip ? `IP ${block.ip}(@${block.handle})` : '@' + block.handle} ・ ${wikiDate(block.expires_at)} まで`);
+        if (block.reason) info.append(element('small', block.reason));
+        row.append(info, wikiButton('解除', async () => {
+          if (!confirm('このブロックを解除しますか?')) return;
+          const result = await supabase.rpc('wiki_unblock', { p_id: block.id });
+          if (result.error) alert('解除できませんでした: ' + result.error.message);
+          openWikiBlocks();
+        }));
+        return row;
+      });
+      wikiBox().replaceChildren(wikiButton('← ウィキのトップ', () => openWikiHome()), element('h2', 'ブロック一覧'),
+        ...(rows.length ? rows : [element('p', 'ブロック中の利用者はいません')]));
+    }
+
+    $('navwiki').onclick = e => { e.preventDefault(); setPage('wiki'); openWikiHome(); };
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) return;
+      wikiToken++;
+      $('blockdialog').close();
+      wikiBox().replaceChildren();
+    });
+
+    // 詳細ページ
+    $('navabout').onclick = e => { e.preventDefault(); setPage('about'); };
+
+    // ===== コミュニティ =====
+    const joinModes = {
+      owner: '管理者だけがユーザーを追加できる',
+      member: '参加している人もユーザーを追加できる',
+      approval: '「入りたい」を管理者が承認すると参加できる',
+      open: '誰でも自由に参加できる'
+    };
+    let communityToken = 0;
+    const communityBox = () => $('communitybody');
+
+    function modeSelect(value) {
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', '参加方法');
+      for (const [key, label] of Object.entries(joinModes)) select.add(new Option(label, key));
+      select.value = value;
+      return select;
+    }
+
+    async function communityAction(name, args, after) {
+      const { error } = await supabase.rpc(name, args);
+      if (error) alert('できませんでした: ' + error.message);
+      else after();
+      return !error;
+    }
+
+    async function openCommunities() {
+      const token = ++communityToken;
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session) return;
+      const myId = auth.session.user.id;
+
+      const create = element('details', '', 'cform');
+      const form = document.createElement('form');
+      const name = document.createElement('input');
+      name.placeholder = 'コミュニティ名';
+      name.maxLength = 50;
+      name.required = true;
+      const description = document.createElement('input');
+      description.placeholder = '説明(任意)';
+      description.maxLength = 300;
+      const mode = modeSelect('owner');
+      const submit = element('button', '作成する', 'wbtn');
+      form.append(name, description, mode, submit);
+      form.onsubmit = async e => {
+        e.preventDefault();
+        submit.disabled = true;
+        const { data, error } = await supabase.rpc('community_create',
+          { p_name: name.value, p_description: description.value, p_mode: mode.value });
+        submit.disabled = false;
+        if (error) alert('作成できませんでした: ' + error.message);
+        else openCommunity(data);
+      };
+      create.append(element('summary', '+ コミュニティを作る'), form);
+      const list = element('div', '読み込み中…');
+      communityBox().replaceChildren(element('h2', 'コミュニティ', 'listtitle'), create, list);
+
+      const [communities, mine] = await Promise.all([
+        supabase.from('communities').select('id, name, description').order('id', { ascending: false }).limit(100),
+        supabase.from('community_members').select('community_id').eq('user_id', myId)
+      ]);
+      if (token !== communityToken) return;
+      const error = communities.error || mine.error;
+      if (error) list.textContent = '読み込めませんでした: ' + error.message;
+      else if (!communities.data.length) list.textContent = 'コミュニティはまだありません';
+      else {
+        const joined = new Set(mine.data.map(row => row.community_id));
+        list.replaceChildren(...communities.data.map(community => {
+          const row = wikiButton(community.name, () => openCommunity(community.id), 'wikirow');
+          if (joined.has(community.id)) row.append(element('small', '参加中'));
+          return row;
+        }));
+      }
+    }
+
+    async function openCommunity(id) {
+      const token = ++communityToken;
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session) return;
+      const myId = auth.session.user.id;
+      const [community, members, requests] = await Promise.all([
+        supabase.from('communities').select('*').eq('id', id).maybeSingle(),
+        supabase.from('community_members').select('user_id, handle').eq('community_id', id).order('created_at', { ascending: true }),
+        supabase.from('community_requests').select('user_id, handle').eq('community_id', id).order('created_at', { ascending: true })
+      ]);
+      if (token !== communityToken) return;
+      const back = wikiButton('← コミュニティ一覧', openCommunities);
+      const error = community.error || members.error || requests.error;
+      if (error || !community.data) {
+        communityBox().replaceChildren(back, element('p', error ? '読み込めませんでした: ' + error.message : 'コミュニティがありません'));
+        return;
+      }
+      const info = community.data;
+      const isOwner = info.owner_id === myId;
+      const isMember = members.data.some(member => member.user_id === myId);
+      const requested = requests.data.some(request => request.user_id === myId);
+      const reload = () => openCommunity(id);
+      const parts = [back, element('h2', info.name), element('p', info.description, 'cdesc'),
+        element('p', '参加方法: ' + joinModes[info.join_mode], 'wikinote')];
+      const tools = element('div', '', 'wikitools');
+
+      if (isOwner) {
+        tools.append(element('b', 'あなたはこのコミュニティの管理者です'));
+        const mode = modeSelect(info.join_mode);
+        mode.onchange = async () => {
+          if (!await communityAction('community_set_mode', { p_id: id, p_mode: mode.value }, reload)) mode.value = info.join_mode;
+        };
+        parts.push(tools, mode);
+      } else {
+        if (isMember) tools.append(element('b', '参加中'), wikiButton('退会する', () => {
+          if (confirm(`「${info.name}」から退会しますか?`)) communityAction('community_leave', { p_id: id }, reload);
+        }, 'wbtn danger'));
+        else if (requested) tools.append(element('b', '承認待ちです'),
+          wikiButton('取り消す', () => communityAction('community_leave', { p_id: id }, reload)));
+        else if (info.join_mode === 'open') tools.append(wikiButton('参加する', () => communityAction('community_join', { p_id: id }, reload)));
+        else if (info.join_mode === 'approval') tools.append(wikiButton('入りたい', () => communityAction('community_join', { p_id: id }, reload)));
+        parts.push(tools);
+      }
+
+      if (isMember || isAdmin) {
+        parts.push(wikiButton(isMember ? '💬 チャットを開く' : 'チャットを見る(サイト管理者)', () => openChat(info, isMember)));
+      }
+
+      if (isOwner || (isMember && info.join_mode === 'member')) {
+        const form = element('form', '', 'wikisearch');
+        const input = document.createElement('input');
+        input.placeholder = '追加する人のID';
+        input.maxLength = 33;
+        input.required = true;
+        form.append(input, element('button', '追加', 'wbtn'));
+        form.onsubmit = e => {
+          e.preventDefault();
+          communityAction('community_add', { p_id: id, p_handle: input.value.toLowerCase() }, reload);
+        };
+        parts.push(element('h3', 'ユーザーを追加'), form);
+      }
+
+      if (isOwner && requests.data.length) {
+        parts.push(element('h3', `「入りたい」の申請 ${requests.data.length}`), ...requests.data.map(request => {
+          const row = element('div', '', 'crow');
+          const answer = approve => communityAction('community_answer', { p_id: id, p_user: request.user_id, p_approve: approve }, reload);
+          row.append(userLink(request.user_id, request.handle),
+            wikiButton('承認', () => answer(true)), wikiButton('却下', () => answer(false), 'wbtn danger'));
+          return row;
+        }));
+      }
+
+      parts.push(element('h3', `メンバー ${members.data.length}`), ...members.data.map(member => {
+        const row = element('div', '', 'crow');
+        row.append(userLink(member.user_id, member.handle));
+        if (member.user_id === info.owner_id) row.append(element('small', '管理者'));
+        return row;
+      }));
+      if (isOwner || isAdmin) {
+        const remove = wikiButton('コミュニティを削除', async () => {
+          if (!confirm(`「${info.name}」を削除しますか?メンバーとチャットもすべて消え、元に戻せません。`)) return;
+          await communityAction('community_delete', { p_id: id }, openCommunities);
+        }, 'wbtn danger');
+        const area = element('div', '', 'wikitools');
+        area.append(remove);
+        parts.push(area);
+      }
+      communityBox().replaceChildren(...parts);
+    }
+
+    async function openChat(info, canSend) {
+      const token = ++communityToken;
+      const { data: auth } = await supabase.auth.getSession();
+      if (token !== communityToken || !auth.session) return;
+      const myId = auth.session.user.id;
+      const log = element('div', '読み込み中…', 'chatlog');
+      const parts = [wikiButton('← ' + info.name, () => openCommunity(info.id)), element('h2', info.name + ' のチャット'),
+        element('p', 'このチャットは、参加者のほかにサイトの管理者(@admin)も読めます。', 'wikinote'), log];
+      let newest = null;
+      let timer;
+
+      async function refresh() {
+        clearTimeout(timer);
+        const { data, error } = await supabase.from('community_messages')
+          .select('id, user_id, handle, content, created_at')
+          .eq('community_id', info.id).order('id', { ascending: false }).limit(100);
+        // 画面を移ったら更新を止める
+        if (token !== communityToken) return;
+        if (error) log.textContent = '読み込めませんでした: ' + error.message;
+        else {
+          const state = data.map(message => message.id).join();
+          if (state !== newest) {
+            const atBottom = newest === null || log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+            newest = state;
+            if (!data.length) log.textContent = 'まだメッセージはありません';
+            else log.replaceChildren(...[...data].reverse().map(message => {
+              const box = element('div', '', message.user_id === myId ? 'msg mine' : 'msg');
+              const head = element('small', ` ・ ${new Date(message.created_at).toLocaleString('ja-JP')}`);
+              head.prepend(userLink(message.user_id, message.handle));
+              box.append(head, element('div', message.content, 'bubble'));
+              return box;
+            }));
+            if (atBottom) log.scrollTop = log.scrollHeight;
+          }
+        }
+        clearTimeout(timer);
+        timer = setTimeout(tick, 4000);
+      }
+      function tick() {
+        if (token !== communityToken || $('community').hidden) return;
+        if (document.visibilityState === 'visible') refresh();
+        else timer = setTimeout(tick, 4000);
+      }
+
+      if (canSend) {
+        const form = element('form', '', 'wikisearch');
+        const input = document.createElement('input');
+        input.placeholder = 'メッセージを入力';
+        input.setAttribute('aria-label', 'メッセージ');
+        input.maxLength = 500;
+        input.autocomplete = 'off';
+        const send = element('button', '送信', 'wbtn');
+        form.append(input, send);
+        form.onsubmit = async e => {
+          e.preventDefault();
+          const content = input.value.trim();
+          if (!content) return;
+          send.disabled = true;
+          const { error } = await supabase.rpc('community_send', { p_id: info.id, p_content: content });
+          send.disabled = false;
+          if (error) return alert('送信できませんでした: ' + error.message);
+          input.value = '';
+          newest = null;
+          refresh();
+        };
+        parts.push(form);
+      }
+      communityBox().replaceChildren(...parts);
+      refresh();
+    }
+
+    $('navcommunity').onclick = e => { e.preventDefault(); setPage('community'); openCommunities(); };
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) return;
+      communityToken++;
+      communityBox().replaceChildren();
+    });
+
+    // ===== 写真 =====
+    const MB = 1024 * 1024;
+    const mediaUrl = path => supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
+    let picked = [];
+
+    function mediaView(post) {
+      const box = element('div', '', 'media');
+      for (const path of post.media ?? []) {
+        if (post.media_type === 'video') {
+          const video = document.createElement('video');
+          video.controls = true;
+          video.playsInline = true;
+          video.preload = 'metadata';
+          video.src = mediaUrl(path);
+          box.append(video);
+        } else {
+          const image = document.createElement('img');
+          image.loading = 'lazy';
+          image.alt = '投稿された画像';
+          image.src = mediaUrl(path);
+          box.append(image);
+        }
+      }
+      if (post.media_removed) box.append(element('small', '(古い画像は自動で削除されました)', 'removed'));
+      return box;
+    }
+
+    function showPicked() {
+      $('picked').replaceChildren(...picked.map((file, i) => {
+        const row = element('div', `${file.name}(${(file.size / MB).toFixed(1)}MB)`, 'pickedrow');
+        const remove = element('button', '✕');
+        remove.type = 'button';
+        remove.setAttribute('aria-label', file.name + ' を外す');
+        remove.onclick = () => { picked.splice(i, 1); showPicked(); };
+        row.append(remove);
+        return row;
+      }));
+    }
+
+    // 横か縦が長いほうを1600px以内にしてJPGにする(撮影場所などの情報も消える)
+    async function toJpeg(file) {
+      let image;
+      try {
+        image = await createImageBitmap(file);
+      } catch {
+        throw new Error(`${file.name} は読み込めません`);
+      }
+      const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    }
+
+    $('pickbtn').onclick = () => $('mediafile').click();
+    $('mediafile').onchange = () => {
+      const files = [...$('mediafile').files];
+      $('mediafile').value = '';
+      if (files.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) return alert('使えるのは写真(JPG・PNG・WebP)だけです');
+      if (picked.length + files.length > 4) return alert('写真は1ポストに4枚までです');
+      if (files.some(file => file.size > 50 * MB)) return alert('1枚50MBまでです');
+      picked = [...picked, ...files];
+      showPicked();
+    };
+
+    async function uploadMedia(userId) {
+      const paths = [];
+      try {
+        for (const [i, file] of picked.entries()) {
+          $('progress').textContent = `アップロード中… ${i + 1}/${picked.length}`;
+          const blob = await toJpeg(file);
+          const path = `${userId}/${crypto.randomUUID()}.jpg`;
+          const { error } = await supabase.storage.from('media').upload(path, blob, { contentType: 'image/jpeg' });
+          if (error) throw error;
+          paths.push(path);
+        }
+        return paths;
+      } catch (error) {
+        if (paths.length) await supabase.storage.from('media').remove(paths);
+        throw error;
+      }
+    }
+
+    // 投稿と、その返信についているファイルの場所を集める
+    async function mediaPathsUnder(postId) {
+      const paths = [];
+      let ids = [postId];
+      const first = await supabase.from('posts').select('media').eq('id', postId).maybeSingle();
+      paths.push(...first.data?.media ?? []);
+      while (ids.length) {
+        const { data } = await supabase.from('posts').select('id, media').in('parent_id', ids);
+        ids = (data ?? []).map(post => post.id);
+        for (const post of data ?? []) paths.push(...post.media ?? []);
+      }
+      return paths;
+    }
+    async function removeMedia(paths) {
+      if (paths.length) await supabase.storage.from('media').remove(paths);
+    }
+    async function removeUserMedia(userId) {
+      for (;;) {
+        const { data } = await supabase.storage.from('media').list(userId, { limit: 100 });
+        if (!data?.length) return;
+        const { data: removed } = await supabase.storage.from('media').remove(data.map(file => `${userId}/${file.name}`));
+        if (!removed?.length) return;
+      }
+    }
+
+    window.appReady = true;
+  </script>
+</body>
+</html>
